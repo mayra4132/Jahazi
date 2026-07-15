@@ -1,0 +1,122 @@
+[
+  {
+    "id": 1,
+    "name": "Stone Town",
+    "category": "Historical Area",
+    "location": "Zanzibar City",
+    "description": "Stone Town is the historic centre of Zanzibar City. It is known for narrow streets, carved wooden doors, markets, old buildings, cultural heritage and local food.",
+    "estimated_cost_tzs": 0,
+    "budget_level": "low",
+    "interests": ["history", "culture", "architecture", "food"],
+    "website": null,
+    "source": "Jahazi local tourism dataset"
+  },
+  {
+    "id": 2,
+    "name": "Forodhani Gardens",
+    "category": "Food and Public Space",
+    "location": "Stone Town",
+    "description": "Forodhani Gardens is a waterfront public space in Stone Town. It is popular in the evening for local food, walking and views of the sea.",
+    "estimated_cost_tzs": null,
+    "budget_level": "low",
+    "interests": ["food", "culture", "walking", "sunset"],
+    "website": null,
+    "source": "Jahazi local tourism dataset"
+  },
+  {
+    "id": 3,
+    "name": "Old Fort",
+    "category": "Historical Attraction",
+    "location": "Stone Town",
+    "description": "The Old Fort is a historical structure in Stone Town. Visitors interested in history, architecture and cultural events may enjoy visiting it.",
+    "estimated_cost_tzs": null,
+    "budget_level": "low",
+    "interests": ["history", "culture", "architecture"],
+    "website": null,
+    "source": "Jahazi local tourism dataset"
+  },
+  {
+    "id": 4,
+    "name": "Nungwi Beach",
+    "category": "Beach",
+    "location": "North Zanzibar",
+    "description": "Nungwi Beach is located in northern Zanzibar. It is known for white sand, swimming, sunset views and tourism activities.",
+    "estimated_cost_tzs": null,
+    "budget_level": "medium",
+    "interests": ["beach", "swimming", "sunset", "relaxation"],
+    "website": null,
+    "source": "Jahazi local tourism dataset"
+  },
+  {
+    "id": 5,
+    "name": "Kendwa Beach",
+    "category": "Beach",
+    "location": "North Zanzibar",
+    "description": "Kendwa Beach is a sandy beach in northern Zanzibar. It is suitable for swimming, relaxing and watching the sunset.",
+    "estimated_cost_tzs": null,
+    "budget_level": "medium",
+    "interests": ["beach", "swimming", "sunset", "relaxation"],
+    "website": null,
+    "source": "Jahazi local tourism dataset"
+  },
+  {
+    "id": 6,
+    "name": "Paje Beach",
+    "category": "Beach",
+    "location": "South East Zanzibar",
+    "description": "Paje Beach is known for its long sandy coastline, shallow water, relaxation and water activities such as kite surfing.",
+    "estimated_cost_tzs": null,
+    "budget_level": "medium",
+    "interests": ["beach", "watersports", "relaxation", "swimming"],
+    "website": null,
+    "source": "Jahazi local tourism dataset"
+  },
+  {
+    "id": 7,
+    "name": "Jozani Forest",
+    "category": "Nature Attraction",
+    "location": "Central South Zanzibar",
+    "description": "Jozani Forest is a protected forest area known for nature walks, mangroves and the Zanzibar red colobus monkey.",
+    "estimated_cost_tzs": null,
+    "budget_level": "medium",
+    "interests": ["nature", "wildlife", "walking", "photography"],
+    "website": null,
+    "source": "Jahazi local tourism dataset"
+  },
+  {
+    "id": 8,
+    "name": "Prison Island",
+    "category": "Island Attraction",
+    "location": "Near Stone Town",
+    "description": "Prison Island is reached by boat from Stone Town. It is known for giant tortoises, historical features and coastal scenery.",
+    "estimated_cost_tzs": null,
+    "budget_level": "medium",
+    "interests": ["history", "wildlife", "boat trip", "photography"],
+    "website": null,
+    "source": "Jahazi local tourism dataset"
+  },
+  {
+    "id": 9,
+    "name": "Darajani Market",
+    "category": "Market",
+    "location": "Stone Town",
+    "description": "Darajani Market is a local market where visitors can experience daily life, food products, spices and local trade.",
+    "estimated_cost_tzs": 0,
+    "budget_level": "low",
+    "interests": ["culture", "shopping", "food", "local life"],
+    "website": null,
+    "source": "Jahazi local tourism dataset"
+  },
+  {
+    "id": 10,
+    "name": "Spice Farm Tour",
+    "category": "Cultural and Agricultural Tour",
+    "location": "Zanzibar Rural Area",
+    "description": "A spice farm tour introduces visitors to spices, fruits, plants and Zanzibar's agricultural history.",
+    "estimated_cost_tzs": null,
+    "budget_level": "medium",
+    "interests": ["culture", "food", "nature", "agriculture"],
+    "website": null,
+    "source": "Jahazi local tourism dataset"
+  }
+]
