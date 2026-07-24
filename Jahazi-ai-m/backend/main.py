@@ -5,6 +5,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
+from backend.backend_developer.auth_routes import router as auth_router
+
 from backend.services.place_service import (
     get_place_by_id,
     load_places,
@@ -96,6 +98,7 @@ app = FastAPI(
     version="0.1.0",
 )
 
+app.include_router(auth_router)
 
 # This allows our frontend to communicate with the backend.
 app.add_middleware(
