@@ -4,6 +4,10 @@
 # Python
 __pycache__/
 *.pyc
+*.pyd
+.pytest_cache/
+.mypy_cache/
+.idea/
 
 # Environment Variables
 .env

@@ -28,9 +28,15 @@ Jahazi-ai-m/
 │
 ├── frontend/
 │
-├── requirements.txt
 ├── .env.example
 └── README.md
+```
+
+Install Python dependencies from the repository root using the single
+`requirements.txt` file:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
 ## Technologies

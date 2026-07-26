@@ -14,10 +14,6 @@ from backend.services.place_service import (
     search_places,
 )
 
-from backend.services.rag_service import search_knowledge_base
-
-from backend.services.chat_service import create_chat_response
-
 from backend.services.itinerary_service import create_itinerary
 
 class RecommendationRequest(BaseModel):
@@ -201,6 +197,7 @@ def search_tourism_knowledge(
     """
     Search long-form Zanzibar tourism documents using ChromaDB.
     """
+    from backend.services.rag_service import search_knowledge_base
 
     matches = search_knowledge_base(
         query=request.question,
@@ -220,6 +217,7 @@ def chat_with_jahazi(
     """
     Answer a tourist's question using retrieved Zanzibar information.
     """
+    from backend.services.chat_service import create_chat_response
 
     return create_chat_response(
         question=request.question,

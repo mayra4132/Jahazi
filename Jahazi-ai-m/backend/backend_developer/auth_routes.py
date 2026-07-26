@@ -1,4 +1,6 @@
 from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, Field
+
 from .auth_service import AuthService
 from .user_repository import UserRepository
 
@@ -16,23 +18,50 @@ auth_service = AuthService(
 )
 
 
+class RegisterRequest(BaseModel):
+    username: str = Field(min_length=2, max_length=80)
+    email: str = Field(min_length=3, max_length=254, pattern=r"^.+@.+\..+$")
+    password: str = Field(min_length=8, max_length=128)
+
+
+class LoginRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=254, pattern=r"^.+@.+\..+$")
+    password: str = Field(min_length=8, max_length=128)
+
+
+class PublicUser(BaseModel):
+    id: int | None
+    username: str
+    email: str
+
+
+class RegisterResponse(BaseModel):
+    message: str
+    user: PublicUser
+
+
+class TokenResponse(BaseModel):
+    access_token: str
+    token_type: str
+
+
 @router.post("/register")
-def register(
-    username: str,
-    email: str,
-    password: str
-):
+def register(request: RegisterRequest) -> RegisterResponse:
     try:
         user = auth_service.register_user(
-            username,
-            email,
-            password
+            request.username,
+            str(request.email),
+            request.password
         )
 
-        return {
-            "message": "User created successfully",
-            "user": user
-        }
+        return RegisterResponse(
+            message="User created successfully",
+            user=PublicUser(
+                id=user.id,
+                username=user.username,
+                email=user.email,
+            ),
+        )
 
     except ValueError as error:
         raise HTTPException(
@@ -42,15 +71,13 @@ def register(
 
 
 @router.post("/login")
-def login(
-    email: str,
-    password: str
-):
+def login(request: LoginRequest) -> TokenResponse:
     try:
-        return auth_service.login_user(
-            email,
-            password
+        token = auth_service.login_user(
+            str(request.email),
+            request.password
         )
+        return TokenResponse(**token)
 
     except ValueError as error:
         raise HTTPException(
