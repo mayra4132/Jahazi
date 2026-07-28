@@ -1,4 +1,4 @@
-"""create initial database schema
+﻿"""create initial database schema
 
 Revision ID: d23250b760c4
 Revises: 
@@ -32,7 +32,7 @@ def upgrade() -> None:
     sa.Column('retrieved_at', sa.DateTime(), nullable=True),
     sa.Column('last_checked_at', sa.DateTime(), nullable=True),
     sa.Column('content_hash', sa.String(length=70), nullable=True),
-    sa.Column('created_at', sa.DateTime(), server_default=sa.text('now()'), nullable=False),
+    sa.Column('created_at', sa.DateTime(), server_default=sa.func.now(), nullable=False),
     sa.PrimaryKeyConstraint('id'),
     sa.UniqueConstraint('entity_type', 'source_name', 'source_identifier', name='uq_source_records_external_source')
     )
@@ -49,8 +49,8 @@ def upgrade() -> None:
     sa.Column('full_name', sa.String(length=150), nullable=True),
     sa.Column('is_active', sa.Boolean(), server_default='1', nullable=False),
     sa.Column('is_verified', sa.Boolean(), server_default='0', nullable=False),
-    sa.Column('created_at', sa.DateTime(), server_default=sa.text('now()'), nullable=False),
-    sa.Column('updated_at', sa.DateTime(), server_default=sa.text('now()'), nullable=False),
+    sa.Column('created_at', sa.DateTime(), server_default=sa.func.now(), nullable=False),
+    sa.Column('updated_at', sa.DateTime(), server_default=sa.func.now(), nullable=False),
     sa.PrimaryKeyConstraint('id')
     )
     op.create_index(op.f('ix_users_created_at'), 'users', ['created_at'], unique=False)
@@ -66,8 +66,8 @@ def upgrade() -> None:
     sa.Column('website_url', sa.Text(), nullable=True),
     sa.Column('address', sa.Text(), nullable=True),
     sa.Column('area', sa.String(length=150), nullable=True),
-    sa.Column('created_at', sa.DateTime(), server_default=sa.text('now()'), nullable=False),
-    sa.Column('updated_at', sa.DateTime(), server_default=sa.text('now()'), nullable=False),
+    sa.Column('created_at', sa.DateTime(), server_default=sa.func.now(), nullable=False),
+    sa.Column('updated_at', sa.DateTime(), server_default=sa.func.now(), nullable=False),
     sa.PrimaryKeyConstraint('id'),
     sa.UniqueConstraint('email')
     )
@@ -93,8 +93,8 @@ def upgrade() -> None:
     sa.Column('source_name', sa.String(length=100), nullable=True),
     sa.Column('source_identifier', sa.String(length=255), nullable=True),
     sa.Column('is_active', sa.Boolean(), server_default='1', nullable=False),
-    sa.Column('created_at', sa.DateTime(), server_default=sa.text('now()'), nullable=False),
-    sa.Column('updated_at', sa.DateTime(), server_default=sa.text('now()'), nullable=False),
+    sa.Column('created_at', sa.DateTime(), server_default=sa.func.now(), nullable=False),
+    sa.Column('updated_at', sa.DateTime(), server_default=sa.func.now(), nullable=False),
     sa.CheckConstraint('latitude IS NULL OR latitude BETWEEN -90 AND 90', name='ck_attractions_latitude'),
     sa.CheckConstraint('longitude IS NULL OR longitude BETWEEN -180 AND 180', name='ck_attractions_longitude'),
     sa.ForeignKeyConstraint(['vendor_id'], ['vendors.id'], ondelete='SET NULL'),
@@ -118,8 +118,8 @@ def upgrade() -> None:
     sa.Column('start_date', sa.Date(), nullable=True),
     sa.Column('end_date', sa.Date(), nullable=True),
     sa.Column('status', sa.Enum('draft', 'active', 'completed', 'archived', name='itinerary_status'), server_default='draft', nullable=False),
-    sa.Column('created_at', sa.DateTime(), server_default=sa.text('now()'), nullable=False),
-    sa.Column('updated_at', sa.DateTime(), server_default=sa.text('now()'), nullable=False),
+    sa.Column('created_at', sa.DateTime(), server_default=sa.func.now(), nullable=False),
+    sa.Column('updated_at', sa.DateTime(), server_default=sa.func.now(), nullable=False),
     sa.CheckConstraint('end_date IS NULL OR start_date IS NULL OR end_date >= start_date', name='ck_itineraries_valid_dates'),
     sa.ForeignKeyConstraint(['user_id'], ['users.id'], ondelete='CASCADE'),
     sa.PrimaryKeyConstraint('id')
@@ -144,8 +144,8 @@ def upgrade() -> None:
     sa.Column('source_identifier', sa.String(length=255), nullable=True),
     sa.Column('start_at', sa.DateTime(), nullable=False),
     sa.Column('end_at', sa.DateTime(), nullable=True),
-    sa.Column('created_at', sa.DateTime(), server_default=sa.text('now()'), nullable=False),
-    sa.Column('updated_at', sa.DateTime(), server_default=sa.text('now()'), nullable=False),
+    sa.Column('created_at', sa.DateTime(), server_default=sa.func.now(), nullable=False),
+    sa.Column('updated_at', sa.DateTime(), server_default=sa.func.now(), nullable=False),
     sa.CheckConstraint('end_at IS NULL OR end_at >= start_at', name='ck_events_valid_dates'),
     sa.CheckConstraint('latitude IS NULL OR latitude BETWEEN -90 AND 90', name='ck_events_latitude'),
     sa.CheckConstraint('longitude IS NULL OR longitude BETWEEN -180 AND 180', name='ck_events_longitude'),
@@ -164,7 +164,7 @@ def upgrade() -> None:
     sa.Column('id', sa.String(length=36), nullable=False),
     sa.Column('user_id', sa.String(length=36), nullable=False),
     sa.Column('attraction_id', sa.String(length=36), nullable=False),
-    sa.Column('created_at', sa.DateTime(), server_default=sa.text('now()'), nullable=False),
+    sa.Column('created_at', sa.DateTime(), server_default=sa.func.now(), nullable=False),
     sa.ForeignKeyConstraint(['attraction_id'], ['attractions.id'], ondelete='CASCADE'),
     sa.ForeignKeyConstraint(['user_id'], ['users.id'], ondelete='CASCADE'),
     sa.PrimaryKeyConstraint('id'),
@@ -179,7 +179,7 @@ def upgrade() -> None:
     sa.Column('date', sa.Date(), nullable=True),
     sa.Column('title', sa.String(length=250), nullable=True),
     sa.Column('notes', sa.Text(), nullable=True),
-    sa.Column('created_at', sa.DateTime(), server_default=sa.text('now()'), nullable=False),
+    sa.Column('created_at', sa.DateTime(), server_default=sa.func.now(), nullable=False),
     sa.CheckConstraint('day_number >= 1', name='ck_itinerary_days_positive_number'),
     sa.ForeignKeyConstraint(['itinerary_id'], ['itineraries.id'], ondelete='CASCADE'),
     sa.PrimaryKeyConstraint('id'),
@@ -197,7 +197,7 @@ def upgrade() -> None:
     sa.Column('start_time', sa.Time(), nullable=True),
     sa.Column('end_time', sa.Time(), nullable=True),
     sa.Column('notes', sa.Text(), nullable=True),
-    sa.Column('created_at', sa.DateTime(), server_default=sa.text('now()'), nullable=False),
+    sa.Column('created_at', sa.DateTime(), server_default=sa.func.now(), nullable=False),
     sa.CheckConstraint("\n            (\n                item_type = 'attraction'\n                AND attraction_id IS NOT NULL\n                AND event_id IS NULL\n            )\n            OR\n            (\n                item_type = 'event'\n                AND event_id IS NOT NULL\n                AND attraction_id IS NULL\n            )\n            OR\n            (\n                item_type IN ('transport', 'meal', 'custom')\n                AND attraction_id IS NULL\n                AND event_id IS NULL\n            )\n            ", name='ck_itinerary_items_reference'),
     sa.CheckConstraint('end_time IS NULL OR start_time IS NULL OR end_time >= start_time', name='ck_itinerary_items_valid_times'),
     sa.CheckConstraint('position >= 1', name='ck_itinerary_items_positive_position'),

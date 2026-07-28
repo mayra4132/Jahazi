@@ -1,4 +1,4 @@
-# Database Dictionary
+﻿# Database Dictionary
 
 ## Database
 
@@ -16,12 +16,12 @@ Stores registered application users.
 |---|---|---:|---|---|
 | id | VARCHAR(36) | No | Primary key | User UUID |
 | email | VARCHAR(320) | No | Unique index | Login email |
-| password_hash | VARCHAR(255) | No | — | Argon2id password hash |
+| password_hash | VARCHAR(255) | No | â€” | Secure password hash |
 | full_name | VARCHAR(150) | Yes | Index | User's display name |
 | is_active | BOOLEAN | No | Index | Whether login is enabled |
-| is_verified | BOOLEAN | No | — | Whether email is verified |
+| is_verified | BOOLEAN | No | â€” | Whether email is verified |
 | created_at | DATETIME | No | Index | Creation timestamp |
-| updated_at | DATETIME | No | — | Last update timestamp |
+| updated_at | DATETIME | No | â€” | Last update timestamp |
 
 ## vendors
 

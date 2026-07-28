@@ -1,0 +1,59 @@
+services:
+  db:
+    image: mysql:8.4
+    container_name: attractions-db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: jahazi_attraction_db
+      MYSQL_USER: jahazi_user
+      MYSQL_PASSWORD: jahazi_password
+      MYSQL_ROOT_PASSWORD: jahazi_root_password
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "mysqladmin",
+          "ping",
+          "-h",
+          "localhost",
+          "-ujahazi_user",
+          "-pjahazi_password"
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build:
+      context: ..
+      dockerfile: Jahazi-ai-m/Dockerfile
+    container_name: attractions-api
+    restart: unless-stopped
+    environment:
+      APP_NAME: Jahazi API
+      APP_VERSION: 0.1.0
+      ENVIRONMENT: development
+      APP_DEBUG: "true"
+      API_PREFIX: /api/v1
+      DATABASE_URL: mysql+mysqlconnector://jahazi_user:jahazi_password@db:3306/jahazi_attraction_db
+      LOG_LEVEL: INFO
+    ports:
+      - "6000:6000"
+    depends_on:
+      db:
+        condition: service_healthy
+    command:
+      - sh
+      - -c
+      - >
+        alembic upgrade head &&
+        uvicorn app.main:app --host 0.0.0.0 --port 6000 --reload
+    volumes:
+      - ./backend/backend_lead:/app
+
+volumes:
+  mysql_data:

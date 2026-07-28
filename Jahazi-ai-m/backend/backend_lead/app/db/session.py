@@ -1,4 +1,4 @@
-"""Database engine and session configuration."""
+"""SQLAlchemy engine and database-session configuration."""
 
 from collections.abc import Generator
 
@@ -11,23 +11,30 @@ from app.config import settings
 engine = create_engine(
     settings.database_url,
     pool_pre_ping=True,
-    echo=False,
+    pool_recycle=3600,
+    echo=settings.debug,
 )
 
 SessionLocal = sessionmaker(
     bind=engine,
+    class_=Session,
     autoflush=False,
-    autocommit=False,
     expire_on_commit=False,
 )
 
 
-def get_db() -> Generator[Session, None, None]:
-    """Provide a database session and always close it afterwards."""
+def get_db_session() -> Generator[Session, None, None]:
+    """
+    Provide one SQLAlchemy session for one request.
 
-    db = SessionLocal()
+    The session is closed automatically after the request finishes.
+    """
 
-    try:
-        yield db
-    finally:
-        db.close()
+    with SessionLocal() as session:
+        try:
+            yield session
+        except Exception:
+            session.rollback()
+            raise
+        finally:
+            session.close()
