@@ -1,22 +1,50 @@
-"""Attraction API contracts for M0."""
+"""Attraction request and response schemas."""
 
 from decimal import Decimal
 
-from pydantic import BaseModel, Field
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+)
 
 
 class AttractionListQuery(BaseModel):
-    """Supported list filters documented for M0."""
+    """Supported list parameters."""
 
-    page: int = Field(default=1, ge=1)
-    page_size: int = Field(default=20, ge=1, le=100)
-    search: str | None = Field(default=None, max_length=100)
-    category: str | None = Field(default=None, max_length=150)
-    area: str | None = Field(default=None, max_length=180)
+    page: int = Field(
+        default=1,
+        ge=1,
+    )
+
+    page_size: int = Field(
+        default=20,
+        ge=1,
+        le=100,
+    )
+
+    search: str | None = Field(
+        default=None,
+        max_length=100,
+    )
+
+    category: str | None = Field(
+        default=None,
+        max_length=150,
+    )
+
+    area: str | None = Field(
+        default=None,
+        max_length=180,
+    )
 
 
 class AttractionSummary(BaseModel):
-    """Fields returned in attraction list responses."""
+    """Attraction card fields."""
+
+    model_config = ConfigDict(
+        from_attributes=True
+    )
 
     id: str
     name: str
@@ -29,8 +57,10 @@ class AttractionSummary(BaseModel):
     is_active: bool
 
 
-class AttractionDetail(AttractionSummary):
-    """Fields returned by attraction detail responses."""
+class AttractionDetail(
+    AttractionSummary
+):
+    """Full attraction information."""
 
     description: str | None = None
     latitude: Decimal | None = None

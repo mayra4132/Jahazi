@@ -5,7 +5,9 @@ from typing import Annotated
 from fastapi import Depends
 from sqlalchemy.orm import Session
 
-from app.db.session import get_db_session
+from app.db.session import (
+    get_db_session,
+)
 
 
 DatabaseSession = Annotated[

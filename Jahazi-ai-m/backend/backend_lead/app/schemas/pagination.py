@@ -1,4 +1,4 @@
-"""Pagination request and response contracts."""
+"""Shared pagination response."""
 
 from typing import Generic, TypeVar
 
@@ -9,7 +9,7 @@ T = TypeVar("T")
 
 
 class PaginationMeta(BaseModel):
-    """Page metadata returned with list endpoints."""
+    """Metadata for a paginated response."""
 
     page: int = Field(ge=1)
     page_size: int = Field(ge=1)
@@ -19,8 +19,11 @@ class PaginationMeta(BaseModel):
     has_previous: bool
 
 
-class PaginatedResponse(BaseModel, Generic[T]):
-    """Generic paginated API response."""
+class PaginatedResponse(
+    BaseModel,
+    Generic[T],
+):
+    """Generic list response."""
 
     data: list[T]
     pagination: PaginationMeta

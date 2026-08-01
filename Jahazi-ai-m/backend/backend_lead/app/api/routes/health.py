@@ -1,4 +1,4 @@
-"""Application health-check endpoints."""
+"""Application and database health endpoints."""
 
 import logging
 
@@ -8,7 +8,10 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.dependencies import DatabaseSession
 from app.config import settings
-from app.schemas.health import DatabaseHealthResponse, HealthResponse
+from app.schemas.health import (
+    DatabaseHealthResponse,
+    HealthResponse,
+)
 
 
 logger = logging.getLogger(__name__)
@@ -23,13 +26,9 @@ router = APIRouter(
     response_model=HealthResponse,
     status_code=status.HTTP_200_OK,
     summary="Check application health",
-    description=(
-        "Confirms that the FastAPI application is running. "
-        "This endpoint does not query the database."
-    ),
 )
 def health_check() -> HealthResponse:
-    """Return the current application health state."""
+    """Confirm that the FastAPI application is running."""
 
     return HealthResponse(
         status="healthy",
@@ -43,26 +42,32 @@ def health_check() -> HealthResponse:
     "/health/database",
     response_model=DatabaseHealthResponse,
     status_code=status.HTTP_200_OK,
-    summary="Check application and database health",
+    summary="Check database health",
     description=(
-        "Confirms that the application can establish a connection "
-        "to the configured MySQL database."
+        "Confirms that the application can connect "
+        "to the configured PostgreSQL database."
     ),
 )
 def database_health_check(
     db: DatabaseSession,
 ) -> DatabaseHealthResponse:
-    """Test the active SQLAlchemy database connection."""
+    """Execute a small query on the active database."""
 
     try:
         db.execute(text("SELECT 1"))
 
     except SQLAlchemyError as exc:
-        logger.exception("Database health check failed")
+        logger.exception(
+            "Database health check failed"
+        )
 
         raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Database connection is unavailable.",
+            status_code=(
+                status.HTTP_503_SERVICE_UNAVAILABLE
+            ),
+            detail=(
+                "Database connection is unavailable."
+            ),
         ) from exc
 
     return DatabaseHealthResponse(

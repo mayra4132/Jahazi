@@ -12,28 +12,84 @@ ENV_FILE = PROJECT_ROOT / ".env"
 
 
 class Settings(BaseSettings):
-    """Application settings."""
+    """Validated application settings."""
 
-    app_name: str = "Jahazi API"
-    app_version: str = "0.1.0"
+    app_name: str = Field(
+        default="Jahazi API",
+        validation_alias=AliasChoices(
+            "APP_NAME",
+        ),
+    )
+
+    app_version: str = Field(
+        default="0.2.0",
+        validation_alias=AliasChoices(
+            "APP_VERSION",
+        ),
+    )
+
     environment: str = Field(
         default="development",
-        validation_alias=AliasChoices("ENVIRONMENT", "APP_ENV"),
+        validation_alias=AliasChoices(
+            "ENVIRONMENT",
+            "APP_ENV",
+        ),
     )
+
     debug: bool = Field(
         default=True,
-        validation_alias=AliasChoices("APP_DEBUG"),
+        validation_alias=AliasChoices(
+            "APP_DEBUG",
+        ),
     )
 
     api_prefix: str = Field(
         default="/api/v1",
-        validation_alias=AliasChoices("API_PREFIX", "API_V1_PREFIX"),
+        validation_alias=AliasChoices(
+            "API_PREFIX",
+            "API_V1_PREFIX",
+        ),
     )
 
-    database_url: str = "sqlite:///./jahazi_backend_lead.db"
-    test_database_url: str | None = None
+    database_url: str = Field(
+        default="sqlite:///./jahazi.db",
+        validation_alias=AliasChoices(
+            "DATABASE_URL",
+        ),
+    )
 
-    log_level: str = "INFO"
+    log_level: str = Field(
+        default="INFO",
+        validation_alias=AliasChoices(
+            "LOG_LEVEL",
+        ),
+    )
+
+    auth_secret_key: str = Field(
+        default="unsafe-development-secret",
+        validation_alias=AliasChoices(
+            "JAHAZI_AUTH_SECRET_KEY",
+            "AUTH_SECRET_KEY",
+        ),
+    )
+
+    access_token_expire_minutes: int = Field(
+        default=30,
+        ge=1,
+        validation_alias=AliasChoices(
+            "JAHAZI_ACCESS_TOKEN_EXPIRE_MINUTES",
+            "ACCESS_TOKEN_EXPIRE_MINUTES",
+        ),
+    )
+
+    refresh_token_expire_days: int = Field(
+        default=7,
+        ge=1,
+        validation_alias=AliasChoices(
+            "JAHAZI_REFRESH_TOKEN_EXPIRE_DAYS",
+            "REFRESH_TOKEN_EXPIRE_DAYS",
+        ),
+    )
 
     docs_url: str = "/docs"
     redoc_url: str = "/redoc"
@@ -49,7 +105,7 @@ class Settings(BaseSettings):
 
 @lru_cache
 def get_settings() -> Settings:
-    """Create and cache application settings."""
+    """Return one cached settings object."""
 
     return Settings()
 

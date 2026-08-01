@@ -1,22 +1,26 @@
-"""Authentication API contracts for M0."""
+"""Authentication request and response schemas."""
 
-from pydantic import BaseModel, Field
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    EmailStr,
+    Field,
+)
 
 
 class RegisterRequest(BaseModel):
-    """Request body for user registration."""
+    """Registration request."""
 
-    email: str = Field(
-        min_length=3,
-        max_length=320,
-        pattern=r"^.+@.+\..+$",
-        examples=["traveller@example.com"],
+    email: EmailStr = Field(
+        examples=["traveller@example.com"]
     )
+
     password: str = Field(
         min_length=8,
         max_length=128,
         examples=["StrongPass123"],
     )
+
     full_name: str | None = Field(
         default=None,
         max_length=150,
@@ -25,14 +29,12 @@ class RegisterRequest(BaseModel):
 
 
 class SignInRequest(BaseModel):
-    """Request body for sign in."""
+    """Sign-in request."""
 
-    email: str = Field(
-        min_length=3,
-        max_length=320,
-        pattern=r"^.+@.+\..+$",
-        examples=["traveller@example.com"],
+    email: EmailStr = Field(
+        examples=["traveller@example.com"]
     )
+
     password: str = Field(
         min_length=8,
         max_length=128,
@@ -41,16 +43,19 @@ class SignInRequest(BaseModel):
 
 
 class RefreshTokenRequest(BaseModel):
-    """Request body for refreshing an access token."""
+    """Refresh-token request."""
 
     refresh_token: str = Field(
         min_length=20,
-        examples=["refresh-token-issued-at-sign-in"],
     )
 
 
 class PublicUser(BaseModel):
-    """User fields safe to return to clients."""
+    """User information safe to return."""
+
+    model_config = ConfigDict(
+        from_attributes=True
+    )
 
     id: str
     email: str
@@ -60,7 +65,7 @@ class PublicUser(BaseModel):
 
 
 class AuthTokenResponse(BaseModel):
-    """Token response returned by sign-in and refresh."""
+    """Authentication response."""
 
     access_token: str
     refresh_token: str | None = None

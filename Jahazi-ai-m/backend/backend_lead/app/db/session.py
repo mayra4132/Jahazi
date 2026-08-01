@@ -8,33 +8,45 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.config import settings
 
 
+engine_options: dict = {
+    "pool_pre_ping": True,
+    "echo": settings.debug,
+}
+
+if settings.database_url.startswith("sqlite"):
+    engine_options["connect_args"] = {
+        "check_same_thread": False,
+    }
+else:
+    engine_options["pool_recycle"] = 3600
+
+
 engine = create_engine(
     settings.database_url,
-    pool_pre_ping=True,
-    pool_recycle=3600,
-    echo=settings.debug,
+    **engine_options,
 )
+
 
 SessionLocal = sessionmaker(
     bind=engine,
     class_=Session,
     autoflush=False,
+    autocommit=False,
     expire_on_commit=False,
 )
 
 
 def get_db_session() -> Generator[Session, None, None]:
-    """
-    Provide one SQLAlchemy session for one request.
+    """Provide one database session per API request."""
 
-    The session is closed automatically after the request finishes.
-    """
+    session = SessionLocal()
 
-    with SessionLocal() as session:
-        try:
-            yield session
-        except Exception:
-            session.rollback()
-            raise
-        finally:
-            session.close()
+    try:
+        yield session
+
+    except Exception:
+        session.rollback()
+        raise
+
+    finally:
+        session.close()
