@@ -18,6 +18,12 @@ class AttractionService:
         category: str | None = None,
         area: str | None = None,
     ):
+        if page < 1:
+           raise ValueError("Page must be greater than or equal to 1")
+
+        if page_size < 1:
+           raise ValueError("Page size must be greater than or equal to 1") 
+
         attractions, total_items = self.repository.get_attractions(
             attraction_model=attraction_model,
             page=page,
