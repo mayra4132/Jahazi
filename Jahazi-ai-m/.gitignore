@@ -1,19 +1,13 @@
-# Virtual Environment
+.env
 .venv/
-
-# Python
+venv/
 __pycache__/
 *.pyc
 *.pyd
 .pytest_cache/
 .mypy_cache/
 .idea/
-
-# Environment Variables
-.env
-
-# Chroma Database
-chroma_data/
-
-# VS Code
 .vscode/
+chroma_dat/
+chroma_db/
+chromadb/
