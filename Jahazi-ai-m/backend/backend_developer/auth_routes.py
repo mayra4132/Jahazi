@@ -42,8 +42,8 @@ class RegisterResponse(BaseModel):
 
 class TokenResponse(BaseModel):
     access_token: str
+    refresh_token: str
     token_type: str
-
 
 @router.post("/register")
 def register(request: RegisterRequest) -> RegisterResponse:

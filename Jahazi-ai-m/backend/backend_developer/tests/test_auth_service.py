@@ -1,7 +1,14 @@
 import pytest
 
 from backend.backend_developer.auth_service import AuthService
-from backend.backend_developer.jwt_service import verify_access_token
+from datetime import timedelta
+
+from backend.backend_developer.jwt_service import (
+    create_access_token,
+    verify_access_token,
+    create_refresh_token,
+    verify_refresh_token,
+)
 from backend.backend_developer.user_repository import UserRepository
 
 
@@ -105,3 +112,43 @@ def test_duplicate_email_registration():
             "herman@test.com",
             "Password123"
         )
+
+
+def test_register_rejects_weak_password():
+    service = create_service()
+
+    with pytest.raises(ValueError, match="Weak password"):
+        service.register_user(
+            "Herman",
+            "weak@test.com",
+            "123"
+        )
+
+
+def test_expired_access_token_is_rejected():
+    token = create_access_token(
+        {
+            "sub": "herman@test.com",
+            "user_id": 1,
+        },
+        expires_delta=timedelta(seconds=-1),
+    )
+
+    payload = verify_access_token(token)
+
+    assert payload is None
+
+
+def test_refresh_token_is_valid():
+    token = create_refresh_token(
+        {
+            "sub": "herman@test.com",
+            "user_id": 1,
+        }
+    )
+
+    payload = verify_refresh_token(token)
+
+    assert payload is not None
+    assert payload["sub"] == "herman@test.com"
+    assert payload["user_id"] == 1

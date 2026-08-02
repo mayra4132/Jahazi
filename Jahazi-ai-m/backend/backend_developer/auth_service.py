@@ -1,6 +1,9 @@
 from .password_hasher import hash_password, verify_password
-from .jwt_service import create_access_token
-
+from .jwt_service import (
+    create_access_token,
+    create_refresh_token,
+)
+from .password_validator import validate_password
 
 class AuthService:
     """
@@ -25,7 +28,8 @@ class AuthService:
 
         if existing_user:
             raise ValueError("Email already registered")
-
+        if not validate_password(password):
+            raise ValueError("Weak password")
 
         hashed_password = hash_password(password)
 
@@ -60,14 +64,22 @@ class AuthService:
             raise ValueError("Invalid email or password")
 
 
-        token = create_access_token(
+        access_token = create_access_token(
             {
                 "sub": str(user.email),
-                "user_id": user.id
+                "user_id": user.id,
+            }
+        )
+
+        refresh_token = create_refresh_token(
+            {
+                "sub": str(user.email),
+                "user_id": user.id,
             }
         )
 
         return {
-            "access_token": token,
-            "token_type": "bearer"
+            "access_token": access_token,
+            "refresh_token": refresh_token,
+            "token_type": "bearer",
         }
