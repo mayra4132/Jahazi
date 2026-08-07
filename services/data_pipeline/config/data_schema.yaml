@@ -1,0 +1,32 @@
+schema_version: 1
+
+required_fields:
+  - source
+  - source_id
+  - source_url
+  - name
+  - record_type
+  - scraped_at
+  - run_id
+
+optional_fields:
+  - area
+  - latitude
+  - longitude
+  - description
+  - category
+  - price_text
+  - price_band
+  - rating
+  - review_count
+  - image_url
+  - opening_information
+
+provenance_fields:
+  - source
+  - source_id
+  - source_url
+  - scraped_at
+  - run_id
+  - raw_snapshot_path
+

@@ -1,0 +1,25 @@
+attraction_categories:
+  - beach
+  - cultural_site
+  - historical_site
+  - nature
+  - market
+  - museum
+  - water_activity
+  - other
+
+vendor_categories:
+  - accommodation
+  - restaurant
+  - tour_operator
+  - taxi
+  - guide
+  - other
+
+price_bands:
+  - free
+  - budget
+  - moderate
+  - premium
+  - unknown
+
