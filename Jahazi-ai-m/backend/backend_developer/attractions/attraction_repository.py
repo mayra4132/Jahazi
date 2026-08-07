@@ -48,3 +48,18 @@ class AttractionRepository:
         )
 
         return results, total_items
+
+
+def get_attraction_by_id(
+    self,
+    attraction_model,
+    attraction_id: int,
+):
+    return (
+        self.db.query(attraction_model)
+        .filter(
+            attraction_model.id == attraction_id,
+            attraction_model.is_active.is_(True)
+        )
+        .first()
+    )

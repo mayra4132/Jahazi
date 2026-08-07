@@ -130,3 +130,100 @@ def test_database_failure_is_handled():
         )
     except Exception as error:
         assert str(error) == "Database unavailable"
+
+
+def test_get_attraction_by_id_returns_attraction():
+    class Repository:
+        def get_attraction_by_id(
+            self,
+            attraction_model,
+            attraction_id,
+        ):
+            return {
+                "id": attraction_id,
+                "name": "Stone Town",
+            }
+
+    service = AttractionService(Repository())
+
+    result = service.get_attraction_by_id(
+        attraction_model=None,
+        attraction_id=1,
+    )
+
+    assert result["id"] == 1
+    assert result["name"] == "Stone Town"
+
+
+def test_get_attraction_by_id_not_found():
+    class Repository:
+        def get_attraction_by_id(
+            self,
+            attraction_model,
+            attraction_id,
+        ):
+            return None
+
+    service = AttractionService(Repository())
+
+    try:
+        service.get_attraction_by_id(
+            attraction_model=None,
+            attraction_id=999,
+        )
+    except ValueError as error:
+        assert str(error) == "Attraction not found"
+    else:
+        assert False
+
+
+def test_category_filter_is_passed_to_repository():
+    captured = {}
+
+    class Repository:
+        def get_attractions(
+            self,
+            attraction_model,
+            page,
+            page_size,
+            search=None,
+            category=None,
+            area=None,
+        ):
+            captured["category"] = category
+            return [], 0
+
+    service = AttractionService(Repository())
+
+    service.list_attractions(
+        attraction_model=None,
+        category="Beach",
+    )
+
+    assert captured["category"] == "Beach"
+
+
+def test_area_filter_is_passed_to_repository():
+    captured = {}
+
+    class Repository:
+        def get_attractions(
+            self,
+            attraction_model,
+            page,
+            page_size,
+            search=None,
+            category=None,
+            area=None,
+        ):
+            captured["area"] = area
+            return [], 0
+
+    service = AttractionService(Repository())
+
+    service.list_attractions(
+        attraction_model=None,
+        area="Stone Town",
+    )
+
+    assert captured["area"] == "Stone Town"

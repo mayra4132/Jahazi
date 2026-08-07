@@ -50,3 +50,17 @@ class AttractionService:
                 "has_previous": page > 1,
             },
         }
+    def get_attraction_by_id(
+        self,
+        attraction_model,
+        attraction_id: int,
+    ):
+        attraction = self.repository.get_attraction_by_id(
+            attraction_model=attraction_model,
+            attraction_id=attraction_id,
+        )
+
+        if attraction is None:
+            raise ValueError("Attraction not found")
+
+        return attraction

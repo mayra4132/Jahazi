@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, HTTPException
 from sqlalchemy.orm import Session
 
 from .attraction_service import AttractionService
@@ -47,3 +47,22 @@ def list_attractions(
         category=category,
         area=area,
     )
+
+
+@router.get("/{attraction_id}")
+def get_attraction(
+    attraction_id: int,
+    db: Session,
+):
+    service = get_attraction_service(db)
+
+    try:
+        return service.get_attraction_by_id(
+            attraction_model=None,  # Lead will inject actual model
+            attraction_id=attraction_id,
+        )
+    except ValueError:
+        raise HTTPException(
+            status_code=404,
+            detail="Attraction not found",
+        )
