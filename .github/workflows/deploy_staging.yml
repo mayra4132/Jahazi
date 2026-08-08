@@ -72,29 +72,31 @@ jobs:
     needs: build-test-publish
     runs-on: ubuntu-latest
     environment: staging
+    # GitHub Actions does not allow the `secrets` context inside `if:`
+    # expressions, so the secrets are bridged into job-level env vars here
+    # and the `if:` conditions below check `env.*` instead.
+    env:
+      DEPLOY_HOOK_URL: ${{ secrets.STAGING_DEPLOY_HOOK_URL || vars.STAGING_DEPLOY_HOOK_URL }}
+      STAGING_API_BASE_URL: ${{ secrets.STAGING_API_BASE_URL || vars.STAGING_API_BASE_URL }}
     steps:
       - name: Trigger provider deploy
-        if: ${{ vars.STAGING_DEPLOY_HOOK_URL != '' || secrets.STAGING_DEPLOY_HOOK_URL != '' }}
-        env:
-          DEPLOY_HOOK_URL: ${{ secrets.STAGING_DEPLOY_HOOK_URL || vars.STAGING_DEPLOY_HOOK_URL }}
+        if: ${{ env.DEPLOY_HOOK_URL != '' }}
         run: |
           echo "Triggering staging deploy..."
           curl --fail --silent --show-error -X POST "$DEPLOY_HOOK_URL"
 
       - name: No deploy hook configured yet
-        if: ${{ vars.STAGING_DEPLOY_HOOK_URL == '' && secrets.STAGING_DEPLOY_HOOK_URL == '' }}
+        if: ${{ env.DEPLOY_HOOK_URL == '' }}
         run: |
           echo "::warning::STAGING_DEPLOY_HOOK_URL is not set. Image ${{ needs.build-test-publish.outputs.image_tag }} was published to GHCR but no live deploy was triggered."
           echo "See infrastructure/deployment/README.md to wire up a staging host."
 
       - name: Wait for provider rollout
-        if: ${{ vars.STAGING_API_BASE_URL != '' || secrets.STAGING_API_BASE_URL != '' }}
+        if: ${{ env.STAGING_API_BASE_URL != '' }}
         run: sleep 20
 
       - name: Post-deploy health check
-        if: ${{ vars.STAGING_API_BASE_URL != '' || secrets.STAGING_API_BASE_URL != '' }}
-        env:
-          STAGING_API_BASE_URL: ${{ secrets.STAGING_API_BASE_URL || vars.STAGING_API_BASE_URL }}
+        if: ${{ env.STAGING_API_BASE_URL != '' }}
         run: |
           echo "Checking $STAGING_API_BASE_URL/health"
           curl --fail --silent --show-error "$STAGING_API_BASE_URL/health"
