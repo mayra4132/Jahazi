@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     app_version: str = "0.1.0"
     app_env: str = "local"
     log_level: str = "INFO"
+    git_commit: str = "unknown"
     database_url: str = (
         "postgresql+psycopg://jahazi:change-me-local-only@localhost:5432/jahazi"
     )
@@ -23,6 +24,8 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     jwt_access_token_minutes: int = 30
     jwt_refresh_token_days: int = 7
+    sentry_dsn: str = ""
+    sentry_traces_sample_rate: float = 0.1
 
     @property
     def cors_origin_list(self) -> list[str]:

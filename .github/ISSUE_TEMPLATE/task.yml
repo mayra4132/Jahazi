@@ -1,0 +1,44 @@
+name: Phase task
+description: A task carried over from the phase-tracking workbook.
+title: "[Task ID] Short summary"
+labels: ["task"]
+body:
+  - type: input
+    id: task-id
+    attributes:
+      label: Task ID
+      description: Matches the ID in the phase-tracking workbook (e.g. P1-W2-02).
+      placeholder: P1-W2-02
+    validations:
+      required: true
+  - type: input
+    id: owner
+    attributes:
+      label: Responsible Person
+      description: Person label from the team roster (e.g. Person 04).
+    validations:
+      required: true
+  - type: textarea
+    id: purpose
+    attributes:
+      label: Purpose
+      description: Why this task exists and what it unblocks.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance-criteria
+    attributes:
+      label: Acceptance criteria / Definition of Done
+      description: Copy from the workbook or restate precisely.
+    validations:
+      required: true
+  - type: textarea
+    id: depends-on
+    attributes:
+      label: Depends on / used by
+      description: Upstream Task IDs this depends on, and downstream tasks that consume the output.
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence / link
+      description: Where proof of completion will be linked (staging URL, test report, screenshot, etc.).

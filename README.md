@@ -25,6 +25,16 @@ The Flutter client never connects directly to PostgreSQL or an AI provider.
 
 ## Local Backend
 
+Fastest path, from a clean checkout:
+
+```text
+make setup
+```
+
+This copies `.env.example` to `.env`, builds and starts PostgreSQL and the
+API with Docker Compose, waits for both to report healthy, and applies
+database migrations. Equivalent manual steps:
+
 1. Copy `.env.example` to `.env` and replace local placeholder secrets.
 2. Start PostgreSQL and the API:
 
@@ -39,6 +49,28 @@ The Flutter client never connects directly to PostgreSQL or an AI provider.
    ```
 
 4. Open `http://localhost:8000/health` or `http://localhost:8000/docs`.
+
+### Other common commands
+
+Run `make help` for the full list. Highlights:
+
+```text
+make up / make down / make restart   # manage the local Docker stack
+make logs                            # tail container logs
+make migrate                         # apply new Alembic migrations
+make makemigration name="add_x"      # autogenerate a migration
+make test                            # backend + data-pipeline test suites
+make lint                            # backend + data-pipeline lint/format checks
+make db-backup                       # back up the local database
+make db-restore-test file=<dump>     # restore a backup into a temp DB and verify it
+make db-reset                        # destroy and rebuild the LOCAL database only
+```
+
+Data-pipeline stages (`make scrape source=<name>`, `make normalize`,
+`make deduplicate`, `make validate`, `make load env=<local|staging>`) are
+wired up in `scripts/development/pipeline.sh` and currently print a clear
+"not implemented yet" message until the Content and Data Lead lands the
+corresponding `jahazi_data` modules.
 
 ## Flutter
 
@@ -57,6 +89,25 @@ flutter run --dart-define=JAHAZI_API_BASE_URL=http://localhost:8000
 ```
 
 Android emulators use `http://10.0.2.2:8000` for a backend running on the host.
+
+## CI/CD
+
+- `.github/workflows/flutter_ci.yml`, `backend_ci.yml`, `data_pipeline_ci.yml`
+  run format/lint/test checks on pull requests touching their respective
+  paths, and again on `main`.
+- `.github/workflows/deploy_staging.yml` builds and publishes the backend
+  image on every push to `main`, then deploys to staging and checks
+  `/health` once a hosting provider is wired up (see
+  `infrastructure/deployment/README.md` - no provider is chosen yet).
+- `.github/workflows/release.yml` builds a tagged image and cuts a GitHub
+  Release when a `vX.Y.Z` tag is pushed; use `scripts/release/tag_release.sh`.
+
+## Monitoring, backups and deployment
+
+See `infrastructure/monitoring/README.md`, `infrastructure/backups/README.md`,
+and `infrastructure/deployment/README.md` for structured logging, Sentry
+setup, backup/restore procedure, and the staging/production deployment
+runbook.
 
 ## Working Rules
 

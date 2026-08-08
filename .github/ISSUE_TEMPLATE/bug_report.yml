@@ -1,0 +1,51 @@
+name: Bug report
+description: A defect in the running application, API, or pipeline.
+title: "[Bug] Short summary"
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Defect severity
+      description: See handbook section 7.6.
+      options:
+        - P1 - Blocker (breaks a demonstration step)
+        - P2 - Major (feature operates incorrectly)
+        - P3 - Minor (cosmetic or edge case)
+        - P4 - Enhancement (not a defect)
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      value: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: local / staging / production, plus device or browser if relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Screenshot, recording, log excerpt, or Sentry link.

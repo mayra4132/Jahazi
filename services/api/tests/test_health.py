@@ -10,4 +10,5 @@ def test_health_check(client: TestClient) -> None:
         "service": "jahazi-api",
         "version": "0.1.0",
         "environment": "local",
+        "commit": "unknown",
     }

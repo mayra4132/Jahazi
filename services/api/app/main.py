@@ -3,9 +3,14 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.router import api_router
 from app.core.config import settings
+from app.core.logging import configure_logging
+from app.core.monitoring import configure_monitoring
 
 
 def create_app() -> FastAPI:
+    configure_logging()
+    configure_monitoring()
+
     application = FastAPI(
         title=settings.app_name,
         version=settings.app_version,
