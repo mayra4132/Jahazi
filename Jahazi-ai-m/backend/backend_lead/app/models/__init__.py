@@ -205,10 +205,48 @@ class Attraction(Base):
             "longitude IS NULL OR longitude BETWEEN -180 AND 180",
             name="ck_attractions_longitude",
         ),
+        CheckConstraint(
+            "length(trim(name)) > 0",
+            name="ck_attractions_name_not_blank",
+        ),
+        CheckConstraint(
+            "length(trim(slug)) > 0",
+            name="ck_attractions_slug_not_blank",
+        ),
+        CheckConstraint(
+            "length(trim(category)) > 0",
+            name="ck_attractions_category_not_blank",
+        ),
+        CheckConstraint(
+            "length(trim(area)) > 0",
+            name="ck_attractions_area_not_blank",
+        ),
+        CheckConstraint(
+            """
+            source_name IS NULL
+            OR length(trim(source_name)) > 0
+            """,
+            name="ck_attractions_source_name_not_blank",
+        ),
+        CheckConstraint(
+            """
+            source_identifier IS NULL
+            OR length(trim(source_identifier)) > 0
+            """,
+            name="ck_attractions_source_identifier_not_blank",
+        ),
         Index(
             "ix_attractions_category_area",
             "category",
             "area",
+        ),
+        Index(
+            "ix_attractions_active_category_area_name",
+            "is_active",
+            "category",
+            "area",
+            "name",
+            "id",
         ),
         Index(
             "ix_attractions_coordinates",
@@ -780,6 +818,20 @@ class SourceRecord(Base):
             "source_name",
             "source_identifier",
             name="uq_source_records_external_source",
+        ),
+        CheckConstraint(
+            "length(trim(entity_id)) > 0",
+            name="ck_source_records_entity_id_not_blank",
+        ),
+        CheckConstraint(
+            "length(trim(source_name)) > 0",
+            name="ck_source_records_source_name_not_blank",
+        ),
+        CheckConstraint(
+            "length(trim(source_identifier)) > 0",
+            name=(
+                "ck_source_records_source_identifier_not_blank"
+            ),
         ),
         Index(
             "ix_source_records_entity",

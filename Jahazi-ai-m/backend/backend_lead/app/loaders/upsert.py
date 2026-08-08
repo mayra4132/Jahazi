@@ -1,6 +1,7 @@
 """Insert or update processed attraction records."""
 
 import json
+import re
 from dataclasses import (
     asdict,
     dataclass,
@@ -62,6 +63,93 @@ MUTABLE_FIELDS = {
 }
 
 
+def slugify(value: str) -> str:
+    """Create a stable URL slug from an attraction name."""
+
+    slug = re.sub(
+        r"[^a-z0-9]+",
+        "-",
+        value.lower(),
+    ).strip("-")
+
+    return slug or "attraction"
+
+
+def clean_text(
+    value: object,
+) -> str | None:
+    """Return stripped text or None for blank values."""
+
+    if value is None:
+        return None
+
+    cleaned = str(value).strip()
+
+    return cleaned or None
+
+
+def normalize_processed_record(
+    record: dict,
+) -> dict:
+    """Map validated processed data to the official loader shape."""
+
+    normalized = dict(record)
+
+    if "source_name" not in normalized and "source" in normalized:
+        normalized["source_name"] = normalized["source"]
+
+    if (
+        "source_identifier" not in normalized
+        and "id" in normalized
+    ):
+        normalized["source_identifier"] = str(
+            normalized["id"]
+        )
+
+    if "area" not in normalized and "location" in normalized:
+        normalized["area"] = normalized["location"]
+
+    if (
+        "price_band" not in normalized
+        and "budget_level" in normalized
+    ):
+        normalized["price_band"] = normalized["budget_level"]
+
+    if "source_url" not in normalized and "website" in normalized:
+        normalized["source_url"] = normalized["website"]
+
+    if "slug" not in normalized and "name" in normalized:
+        name = clean_text(normalized["name"])
+
+        if name is not None:
+            normalized["slug"] = slugify(name)
+
+    if (
+        "short_description" not in normalized
+        and "description" in normalized
+    ):
+        description = clean_text(
+            normalized["description"]
+        )
+
+        if description is not None:
+            normalized["short_description"] = (
+                description[:597] + "..."
+                if len(description) > 600
+                else description
+            )
+
+    normalized.setdefault("is_active", True)
+
+    for field_name in REQUIRED_FIELDS:
+        if field_name in normalized:
+            normalized[field_name] = clean_text(
+                normalized[field_name]
+            )
+
+    return normalized
+
+
 def create_content_hash(
     record: dict,
 ) -> str:
@@ -84,9 +172,14 @@ def upsert_attraction(
 ) -> None:
     """Insert, update or skip one record."""
 
+    record = normalize_processed_record(
+        record
+    )
+
     missing_fields = sorted(
-        REQUIRED_FIELDS
-        - set(record.keys())
+        field
+        for field in REQUIRED_FIELDS
+        if not record.get(field)
     )
 
     if missing_fields:

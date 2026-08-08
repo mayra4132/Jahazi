@@ -1,5 +1,8 @@
 """Processed-data loader tests."""
 
+import json
+from pathlib import Path
+
 import pytest
 from sqlalchemy import func, select
 from sqlalchemy.exc import OperationalError
@@ -110,6 +113,19 @@ def test_missing_required_fields_fail(db):
     assert report.inserted == 0
 
 
+def test_blank_required_fields_fail(db):
+    record = sample_record()
+    record["name"] = "   "
+
+    report = load_processed_records(
+        db,
+        [record],
+    )
+
+    assert report.failed == 1
+    assert report.inserted == 0
+
+
 def test_source_record_is_created(db):
     load_processed_records(
         db,
@@ -150,6 +166,48 @@ def test_repeated_load_does_not_duplicate(db):
 
     assert attraction_count == 1
     assert source_count == 1
+
+
+def test_complete_processed_dataset_reconciles_twice(db):
+    dataset_path = (
+        Path(__file__).resolve().parents[2]
+        / "data"
+        / "places.json"
+    )
+    records = json.loads(
+        dataset_path.read_text(encoding="utf-8")
+    )
+
+    first_report = load_processed_records(
+        db,
+        records,
+    )
+    second_report = load_processed_records(
+        db,
+        records,
+    )
+
+    attraction_count = db.scalar(
+        select(func.count(Attraction.id))
+    )
+    source_count = db.scalar(
+        select(func.count(SourceRecord.id))
+    )
+
+    assert first_report.to_dict() == {
+        "inserted": len(records),
+        "updated": 0,
+        "skipped": 0,
+        "failed": 0,
+    }
+    assert second_report.to_dict() == {
+        "inserted": 0,
+        "updated": 0,
+        "skipped": len(records),
+        "failed": 0,
+    }
+    assert attraction_count == len(records)
+    assert source_count == len(records)
 
 
 def test_unexpected_database_failure_rolls_back(

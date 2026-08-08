@@ -23,6 +23,8 @@ def add_attraction(
         description=f"{name} full description",
         image_url="https://example.com/image.jpg",
         price_band="mid",
+        source_name="tourism-board",
+        source_identifier=slug,
         is_active=active,
     )
 
@@ -266,6 +268,9 @@ def test_attraction_detail_succeeds(
 
     assert response.status_code == 200
     assert response.json()["slug"] == "stone-town"
+    assert response.json()["source_identifier"] == (
+        "stone-town"
+    )
 
 
 def test_missing_attraction_returns_shared_404(

@@ -31,6 +31,17 @@ Stores businesses and organisations connected to attractions and events.
 
 Stores tourism attractions.
 
+M1 query support:
+
+- `UNIQUE(slug)` prevents duplicate public detail URLs.
+- `UNIQUE(source_name, source_identifier)` prevents duplicate imported
+  records when the processed batch is loaded repeatedly.
+- `INDEX(is_active, category, area, name, id)` supports the physical-phone
+  browse journey: active records, optional category/area filters, stable
+  name ordering, and deterministic pagination.
+- Required browse/detail fields `name`, `slug`, `category`, and `area` are
+  constrained to non-blank values.
+
 ## events
 
 Stores events connected to vendors or attractions.
@@ -70,3 +81,11 @@ Stores external source metadata and data-retrieval history.
 Duplicate protection:
 
 `UNIQUE(entity_type, source_name, source_identifier)`
+
+M1 traceability:
+
+- `entity_id`, `source_name`, and `source_identifier` are constrained to
+  non-blank values.
+- The attraction detail API exposes `source_identifier` so a physical-phone
+  detail view can be reconciled to the source record used by ingestion and
+  embedding workflows.

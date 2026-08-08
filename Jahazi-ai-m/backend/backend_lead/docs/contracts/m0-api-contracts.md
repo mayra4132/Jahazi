@@ -33,7 +33,7 @@ Success returns application status, version and environment.
 {
   "email": "traveller@example.com",
   "password": "StrongPass123",
-  "full_name": "Asha Mohamed"
+  "full_name": "Ahmad Mohamed"
 }
 ```
 
@@ -107,6 +107,7 @@ Success returns the public attraction detail fields:
   "opening_info": null,
   "video_url": null,
   "source_url": null,
-  "source_name": "Jahazi local tourism dataset"
+  "source_name": "Jahazi local tourism dataset",
+  "source_identifier": "1"
 }
 ```

@@ -45,7 +45,7 @@ def health_check() -> HealthResponse:
     summary="Check database health",
     description=(
         "Confirms that the application can connect "
-        "to the configured PostgreSQL database."
+        "to the configured database."
     ),
 )
 def database_health_check(
