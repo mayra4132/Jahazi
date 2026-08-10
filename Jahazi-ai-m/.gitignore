@@ -1,0 +1,13 @@
+.env
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyd
+.pytest_cache/
+.mypy_cache/
+.idea/
+.vscode/
+chroma_dat/
+chroma_db/
+chromadb/
