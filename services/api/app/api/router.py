@@ -1,0 +1,18 @@
+"""Main API router."""
+from fastapi import APIRouter
+
+from app.api.routes import assistant, attractions, authentication, health, itineraries
+from app.core.config import settings
+
+root_router = APIRouter()
+versioned_router = APIRouter()
+api_router = APIRouter()
+
+root_router.include_router(health.router)
+versioned_router.include_router(authentication.router)
+versioned_router.include_router(attractions.router)
+versioned_router.include_router(assistant.router)
+versioned_router.include_router(itineraries.router)
+
+api_router.include_router(root_router)
+api_router.include_router(versioned_router, prefix=settings.api_prefix)
