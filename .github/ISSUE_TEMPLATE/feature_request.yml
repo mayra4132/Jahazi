@@ -1,0 +1,32 @@
+name: Feature request
+description: A new capability proposal. After M3 (11 Sep 2026) these move to the roadmap by default.
+title: "[Feature] Short summary"
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or opportunity
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+    validations:
+      required: true
+  - type: dropdown
+    id: scope
+    attributes:
+      label: Is this in the current demonstration scope?
+      description: Section 3.1/3.3 of the handbook defines what is in/out of scope.
+      options:
+        - "Yes - in the 11-feature demonstration list"
+        - "No - roadmap / post-showcase concept"
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: Affected areas
+      description: Which app/services/data/infrastructure paths would change.

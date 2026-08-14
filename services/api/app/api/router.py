@@ -16,3 +16,4 @@ versioned_router.include_router(itineraries.router)
 
 api_router.include_router(root_router)
 api_router.include_router(versioned_router, prefix=settings.api_prefix)
+

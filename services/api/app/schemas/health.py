@@ -8,10 +8,12 @@ from pydantic import BaseModel
 class HealthResponse(BaseModel):
     """Application health response."""
 
-    status: Literal["healthy"]
-    application: str
+    status: Literal["healthy", "ok"]
+    application: str | None = None
+    service: str | None = None
     version: str
     environment: str
+    commit: str | None = None
 
 
 class DatabaseHealthResponse(BaseModel):

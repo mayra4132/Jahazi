@@ -25,10 +25,9 @@ from app.api.errors import (
 from app.api.router import api_router
 from app.core.config import settings
 from app.core.logging import configure_logging
+from app.core.monitoring import configure_monitoring
 from app.services.auth_service import AuthError
 
-
-configure_logging()
 
 logger = logging.getLogger(__name__)
 
@@ -53,8 +52,11 @@ async def lifespan(
     )
 
 
-def create_application() -> FastAPI:
+def create_app() -> FastAPI:
     """Create and configure the FastAPI application."""
+
+    configure_logging()
+    configure_monitoring()
 
     application = FastAPI(
         title=settings.app_name,
@@ -79,6 +81,8 @@ def create_application() -> FastAPI:
         request: Request,
         call_next,
     ) -> Response:
+        """Attach request IDs and log request duration."""
+
         request_id = request.headers.get(
             "X-Request-ID",
             str(uuid4()),
@@ -94,9 +98,7 @@ def create_application() -> FastAPI:
             time.perf_counter() - started_at
         ) * 1000
 
-        response.headers["X-Request-ID"] = (
-            request_id
-        )
+        response.headers["X-Request-ID"] = request_id
 
         logger.info(
             (
@@ -139,4 +141,4 @@ def create_application() -> FastAPI:
     return application
 
 
-app = create_application()
+app = create_app()

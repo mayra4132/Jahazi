@@ -1,0 +1,2 @@
+# The Phase 0 pipeline foundation uses only the Python 3.12 standard library.
+

@@ -3,7 +3,7 @@
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import AliasChoices, Field
+from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -13,6 +13,13 @@ ENV_FILE = PROJECT_ROOT / ".env"
 
 class Settings(BaseSettings):
     """Validated application settings."""
+
+    model_config = SettingsConfigDict(
+        env_file=ENV_FILE,
+        env_file_encoding="utf-8",
+        case_sensitive=False,
+        extra="ignore",
+    )
 
     app_name: str = Field(
         default="Jahazi API",
@@ -51,8 +58,12 @@ class Settings(BaseSettings):
         ),
     )
 
+    # Keep MySQL as the project database.
     database_url: str = Field(
-        default="mysql+mysqlconnector://root:change-me@localhost:3306/jahazi_attraction_db",
+        default=(
+            "mysql+mysqlconnector://root:change-me"
+            "@localhost:3306/jahazi_attraction_db"
+        ),
         validation_alias=AliasChoices(
             "DATABASE_URL",
         ),
@@ -77,6 +88,14 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices(
             "JAHAZI_AUTH_SECRET_KEY",
             "AUTH_SECRET_KEY",
+            "JWT_SECRET_KEY",
+        ),
+    )
+
+    jwt_algorithm: str = Field(
+        default="HS256",
+        validation_alias=AliasChoices(
+            "JWT_ALGORITHM",
         ),
     )
 
@@ -86,6 +105,7 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices(
             "JAHAZI_ACCESS_TOKEN_EXPIRE_MINUTES",
             "ACCESS_TOKEN_EXPIRE_MINUTES",
+            "JWT_ACCESS_TOKEN_MINUTES",
         ),
     )
 
@@ -95,25 +115,62 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices(
             "JAHAZI_REFRESH_TOKEN_EXPIRE_DAYS",
             "REFRESH_TOKEN_EXPIRE_DAYS",
+            "JWT_REFRESH_TOKEN_DAYS",
         ),
     )
 
-
     cors_origins: list[str] = Field(
-        default=["http://localhost:5173", "http://127.0.0.1:5173"],
-        validation_alias=AliasChoices("CORS_ORIGINS"),
+        default=[
+            "http://localhost:5173",
+            "http://127.0.0.1:5173",
+            "http://localhost:3000",
+            "http://localhost:8080",
+        ],
+        validation_alias=AliasChoices(
+            "CORS_ORIGINS",
+        ),
+    )
+
+    git_commit: str = Field(
+        default="unknown",
+        validation_alias=AliasChoices(
+            "GIT_COMMIT",
+        ),
+    )
+
+    sentry_dsn: str = Field(
+        default="",
+        validation_alias=AliasChoices(
+            "SENTRY_DSN",
+        ),
+    )
+
+    sentry_traces_sample_rate: float = Field(
+        default=0.1,
+        ge=0.0,
+        le=1.0,
+        validation_alias=AliasChoices(
+            "SENTRY_TRACES_SAMPLE_RATE",
+        ),
     )
 
     docs_url: str = "/docs"
     redoc_url: str = "/redoc"
     openapi_url: str = "/openapi.json"
 
-    model_config = SettingsConfigDict(
-        env_file=ENV_FILE,
-        env_file_encoding="utf-8",
-        case_sensitive=False,
-        extra="ignore",
-    )
+    @field_validator("cors_origins", mode="before")
+    @classmethod
+    def parse_cors_origins(cls, value):
+        """Allow CORS origins as either a list or comma-separated string."""
+
+        if isinstance(value, str):
+            return [
+                origin.strip()
+                for origin in value.split(",")
+                if origin.strip()
+            ]
+
+        return value
 
 
 @lru_cache

@@ -1,0 +1,60 @@
+name: backend-ci
+
+on:
+  pull_request:
+    paths:
+      - "services/api/**"
+      - ".github/workflows/backend_ci.yml"
+  push:
+    branches: [main]
+    paths:
+      - "services/api/**"
+      - ".github/workflows/backend_ci.yml"
+
+defaults:
+  run:
+    working-directory: services/api
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_DB: jahazi_ci
+          POSTGRES_USER: jahazi_ci
+          POSTGRES_PASSWORD: jahazi_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U jahazi_ci -d jahazi_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://jahazi_ci:jahazi_ci@localhost:5432/jahazi_ci
+      JWT_SECRET_KEY: ci-only-not-a-real-secret
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: services/api/requirements-dev.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Lint (ruff)
+        run: ruff check .
+
+      - name: Format check (ruff)
+        run: ruff format --check .
+
+      - name: Apply migrations
+        run: alembic upgrade head
+
+      - name: Test (pytest)
+        run: pytest --maxfail=1

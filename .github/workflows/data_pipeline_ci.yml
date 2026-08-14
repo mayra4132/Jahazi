@@ -1,0 +1,40 @@
+name: data-pipeline-ci
+
+on:
+  pull_request:
+    paths:
+      - "services/data_pipeline/**"
+      - ".github/workflows/data_pipeline_ci.yml"
+  push:
+    branches: [main]
+    paths:
+      - "services/data_pipeline/**"
+      - ".github/workflows/data_pipeline_ci.yml"
+
+defaults:
+  run:
+    working-directory: services/data_pipeline
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: services/data_pipeline/requirements-dev.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt && pip install -e .
+
+      - name: Lint (ruff)
+        run: ruff check .
+
+      - name: Format check (ruff)
+        run: ruff format --check .
+
+      - name: Test (pytest)
+        run: pytest --maxfail=1

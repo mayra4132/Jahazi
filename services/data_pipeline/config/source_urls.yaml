@@ -1,0 +1,11 @@
+sources:
+  booking:
+    enabled: false
+    urls: []
+  tripadvisor:
+    enabled: false
+    urls: []
+  airbnb:
+    enabled: false
+    urls: []
+

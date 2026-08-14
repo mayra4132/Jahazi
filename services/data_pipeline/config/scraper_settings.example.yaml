@@ -1,0 +1,16 @@
+request:
+  timeout_seconds: 30
+  max_retries: 3
+  backoff_seconds: 2
+  minimum_delay_seconds: 1
+
+storage:
+  preserve_raw_snapshots: true
+  raw_directory: data/raw
+  interim_directory: data/interim
+  processed_directory: data/processed
+
+run:
+  stop_on_page_error: false
+  user_agent: JAHAZI-Research-Prototype/0.1
+

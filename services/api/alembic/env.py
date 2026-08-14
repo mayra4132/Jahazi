@@ -8,19 +8,23 @@ from sqlalchemy import engine_from_config, pool
 from app.core.config import settings
 from app.db.base import Base
 
-# Import models so that they are registered in Base.metadata.
+# Import all models so they are registered in Base.metadata.
 import app.models  # noqa: F401
 
 
 config = context.config
 
+# Use the application's configured database URL.
+# In your normal environment this remains your MySQL DATABASE_URL.
 config.set_main_option(
     "sqlalchemy.url",
-    settings.database_url.replace("%", "%%"),
+    settings.database_url,
 )
+
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
+
 
 target_metadata = Base.metadata
 
@@ -47,7 +51,10 @@ def run_migrations_online() -> None:
     """Run migrations using an active database connection."""
 
     connectable = engine_from_config(
-        config.get_section(config.config_ini_section, {}),
+        config.get_section(
+            config.config_ini_section,
+            {},
+        ),
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
     )

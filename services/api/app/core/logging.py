@@ -1,85 +1,67 @@
 """Application logging configuration."""
 
+import json
 import logging
-import logging.config
-from typing import Any
+import sys
+from datetime import UTC, datetime
 
 from app.core.config import settings
 
 
-LOGGING_CONFIG: dict[str, Any] = {
-    "version": 1,
-    "disable_existing_loggers": False,
-    "formatters": {
-        "default": {
-            "format": (
-                "%(asctime)s | %(levelname)s | "
-                "%(name)s | %(message)s"
-            ),
-            "datefmt": "%Y-%m-%d %H:%M:%S",
-        },
-        # Uvicorn supplies the full access line as record.message.  Using
-        # custom fields such as client_addr/request_line/status_code breaks
-        # with some Uvicorn/Python combinations, so keep this formatter safe.
-        "access": {
-            "format": (
-                "%(asctime)s | %(levelname)s | "
-                "%(name)s | %(message)s"
-            ),
-            "datefmt": "%Y-%m-%d %H:%M:%S",
-        },
-    },
-    "handlers": {
-        "default": {
-            "class": "logging.StreamHandler",
-            "formatter": "default",
-            "stream": "ext://sys.stdout",
-        },
-        "access": {
-            "class": "logging.StreamHandler",
-            "formatter": "access",
-            "stream": "ext://sys.stdout",
-        },
-    },
-    "loggers": {
-        "app": {
-            "handlers": ["default"],
-            "level": settings.log_level.upper(),
-            "propagate": False,
-        },
-        "uvicorn": {
-            "handlers": ["default"],
-            "level": settings.log_level.upper(),
-            "propagate": False,
-        },
-        "uvicorn.error": {
-            "handlers": ["default"],
-            "level": settings.log_level.upper(),
-            "propagate": False,
-        },
-        "uvicorn.access": {
-            "handlers": ["access"],
-            "level": settings.log_level.upper(),
-            "propagate": False,
-        },
-        "sqlalchemy.engine": {
-            "handlers": ["default"],
-            "level": "INFO" if settings.debug else "WARNING",
-            "propagate": False,
-        },
-    },
-    "root": {
-        "handlers": ["default"],
-        "level": settings.log_level.upper(),
-    },
-}
+class JsonLogFormatter(logging.Formatter):
+    """Format application logs as JSON."""
+
+    def format(self, record: logging.LogRecord) -> str:
+        payload = {
+            "timestamp": datetime.now(UTC).isoformat(),
+            "level": record.levelname,
+            "logger": record.name,
+            "message": record.getMessage(),
+            "environment": settings.environment,
+            "version": settings.app_version,
+            "commit": settings.git_commit,
+        }
+
+        if record.exc_info:
+            payload["exception"] = self.formatException(
+                record.exc_info
+            )
+
+        return json.dumps(payload)
 
 
 def configure_logging() -> None:
-    """Apply the application logging configuration."""
-    logging.config.dictConfig(LOGGING_CONFIG)
+    """Configure application and Uvicorn logging."""
 
+    handler = logging.StreamHandler(sys.stdout)
+    handler.setFormatter(JsonLogFormatter())
 
-def get_logger(name: str) -> logging.Logger:
-    """Return a named application logger."""
-    return logging.getLogger(name)
+    root_logger = logging.getLogger()
+    root_logger.handlers = [handler]
+    root_logger.setLevel(
+        settings.log_level.upper()
+    )
+
+    for logger_name in (
+        "app",
+        "uvicorn",
+        "uvicorn.error",
+        "uvicorn.access",
+    ):
+        logger = logging.getLogger(logger_name)
+        logger.handlers = [handler]
+        logger.setLevel(
+            settings.log_level.upper()
+        )
+        logger.propagate = False
+
+    sqlalchemy_logger = logging.getLogger(
+        "sqlalchemy.engine"
+    )
+    sqlalchemy_logger.handlers = [handler]
+    sqlalchemy_logger.setLevel(
+        logging.INFO
+        if settings.debug
+        else logging.WARNING
+    )
+    sqlalchemy_logger.propagate = False

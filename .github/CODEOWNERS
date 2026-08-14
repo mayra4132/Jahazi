@@ -1,0 +1,41 @@
+# CODEOWNERS
+#
+# Requires a review from the matching team/owner before a pull request
+# touching that path can merge. Replace the placeholder handles below with
+# real GitHub usernames or teams once the org membership is set up
+# (Task P0-W1-08). Until then this file documents intended ownership.
+#
+# More specific rules further down the file win over earlier ones.
+
+# Default: PM/Frontend Lead reviews anything not covered below.
+*                                   @jahazi-pm-fl
+
+# Flutter application (frontend leads)
+/apps/                              @jahazi-pm-fl @jahazi-fe-a @jahazi-fe-b @jahazi-fe-c
+
+# FastAPI backend
+/services/api/                      @jahazi-be-l @jahazi-be-d
+
+# Data scraping and ingestion pipeline
+/services/data_pipeline/            @jahazi-data
+
+# Shared contracts and design tokens touch both frontend and backend
+/packages/api_contracts/            @jahazi-be-l @jahazi-fe-a
+/packages/design_tokens/            @jahazi-pm-fl
+
+# Data workspace (seed records, schema docs)
+/data/                              @jahazi-data
+
+# Documentation
+/docs/                              @jahazi-pm-fl
+
+# Repository, CI/CD, environments, secrets, deployment, monitoring, backups
+/.github/                           @jahazi-devops
+/infrastructure/                    @jahazi-devops
+/scripts/                           @jahazi-devops
+/docker-compose.yml                 @jahazi-devops
+/Makefile                           @jahazi-devops
+/.env.example                       @jahazi-devops
+
+# Cross-system tests
+/tests/                             @jahazi-qa

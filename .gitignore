@@ -1,14 +1,87 @@
+# Secrets and local environment
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+
+# Virtual environments
 .venv/
-.vscode
 venv/
+
+# Python
 __pycache__/
-*.pyc
+*.py[cod]
 *.pyd
+*.egg-info/
 .pytest_cache/
 .mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+dist/
+build/
+
+# Editors and IDEs
 .idea/
 .vscode/
+*.swp
+*.swo
+
+# Operating systems
+.DS_Store
+Thumbs.db
+
+# Chroma / vector database local data
 chroma_dat/
 chroma_db/
 chromadb/
+
+# Flutter and Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+apps/jahazi_app/build/
+apps/jahazi_app/android/.gradle/
+apps/jahazi_app/android/app/debug/
+apps/jahazi_app/android/app/profile/
+apps/jahazi_app/android/app/release/
+
+# JavaScript tooling
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Local data and generated datasets
+/data/raw/*
+!/data/raw/.gitkeep
+/data/interim/*
+!/data/interim/.gitkeep
+/data/processed/*
+!/data/processed/.gitkeep
+
+# Local databases and backups
+*.sqlite
+*.sqlite3
+*.db
+*.dump
+*.backup
+
+# Generated logs, reports, and artifacts
+*.log
+coverage/
+reports/
+artifacts/
+output/
+tmp/
+
+# AI and scraper caches
+.cache/
+model_cache/
+scraper_cache/

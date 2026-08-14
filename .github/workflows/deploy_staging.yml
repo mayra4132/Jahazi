@@ -1,0 +1,108 @@
+name: deploy-staging
+
+# Builds and publishes the backend image on every push to main, then deploys
+# to staging and verifies /health. The actual deploy step is provider-agnostic
+# on purpose (Task P1-W2-02) - no hosting provider was chosen yet. Wire it up
+# by setting the repository secrets below once staging hosting is decided;
+# see infrastructure/deployment/README.md for the exact options and steps.
+#
+# Required repository secrets (leave unset to skip the live-deploy step):
+#   STAGING_DEPLOY_HOOK_URL  - provider deploy-hook / redeploy URL
+#   STAGING_API_BASE_URL     - e.g. https://api-staging.jahazi.example.com
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "services/api/**"
+      - "docker-compose.yml"
+      - ".github/workflows/deploy_staging.yml"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE_NAME: ghcr.io/${{ github.repository }}/api
+
+jobs:
+  build-test-publish:
+    runs-on: ubuntu-latest
+    outputs:
+      image_tag: ${{ steps.meta.outputs.image_tag }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: services/api/requirements-dev.txt
+
+      - name: Install dependencies
+        working-directory: services/api
+        run: pip install -r requirements-dev.txt
+
+      - name: Test (pytest)
+        working-directory: services/api
+        run: pytest --maxfail=1
+
+      - name: Compute image tag
+        id: meta
+        run: echo "image_tag=${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push backend image
+        uses: docker/build-push-action@v6
+        with:
+          context: services/api
+          push: true
+          tags: |
+            ${{ env.IMAGE_NAME }}:${{ steps.meta.outputs.image_tag }}
+            ${{ env.IMAGE_NAME }}:staging-latest
+
+  deploy:
+    needs: build-test-publish
+    runs-on: ubuntu-latest
+    environment: staging
+    # GitHub Actions does not allow the `secrets` context inside `if:`
+    # expressions, so the secrets are bridged into job-level env vars here
+    # and the `if:` conditions below check `env.*` instead.
+    env:
+      DEPLOY_HOOK_URL: ${{ secrets.STAGING_DEPLOY_HOOK_URL || vars.STAGING_DEPLOY_HOOK_URL }}
+      STAGING_API_BASE_URL: ${{ secrets.STAGING_API_BASE_URL || vars.STAGING_API_BASE_URL }}
+    steps:
+      - name: Trigger provider deploy
+        if: ${{ env.DEPLOY_HOOK_URL != '' }}
+        run: |
+          echo "Triggering staging deploy..."
+          curl --fail --silent --show-error -X POST "$DEPLOY_HOOK_URL"
+
+      - name: No deploy hook configured yet
+        if: ${{ env.DEPLOY_HOOK_URL == '' }}
+        run: |
+          echo "::warning::STAGING_DEPLOY_HOOK_URL is not set. Image ${{ needs.build-test-publish.outputs.image_tag }} was published to GHCR but no live deploy was triggered."
+          echo "See infrastructure/deployment/README.md to wire up a staging host."
+
+      - name: Wait for provider rollout
+        if: ${{ env.STAGING_API_BASE_URL != '' }}
+        run: sleep 20
+
+      - name: Post-deploy health check
+        if: ${{ env.STAGING_API_BASE_URL != '' }}
+        run: |
+          echo "Checking $STAGING_API_BASE_URL/health"
+          curl --fail --silent --show-error "$STAGING_API_BASE_URL/health"
+
+      - name: Record deployment evidence
+        run: |
+          echo "Deployed image: ${{ env.IMAGE_NAME }}:${{ needs.build-test-publish.outputs.image_tag }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "Commit: ${{ github.sha }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "Rollback: re-run this workflow on the last known-good commit, or manually trigger the provider redeploy pointing at the previous ${{ env.IMAGE_NAME }}:<image_tag> tag." >> "$GITHUB_STEP_SUMMARY"

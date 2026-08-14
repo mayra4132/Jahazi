@@ -13,7 +13,6 @@ from app.schemas.health import (
     HealthResponse,
 )
 
-
 logger = logging.getLogger(__name__)
 
 router = APIRouter(
@@ -33,8 +32,10 @@ def health_check() -> HealthResponse:
     return HealthResponse(
         status="healthy",
         application=settings.app_name,
+        service="jahazi-api",
         version=settings.app_version,
         environment=settings.environment,
+        commit=settings.git_commit,
     )
 
 
@@ -57,17 +58,11 @@ def database_health_check(
         db.execute(text("SELECT 1"))
 
     except SQLAlchemyError as exc:
-        logger.exception(
-            "Database health check failed"
-        )
+        logger.exception("Database health check failed")
 
         raise HTTPException(
-            status_code=(
-                status.HTTP_503_SERVICE_UNAVAILABLE
-            ),
-            detail=(
-                "Database connection is unavailable."
-            ),
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database connection is unavailable.",
         ) from exc
 
     return DatabaseHealthResponse(
@@ -76,4 +71,16 @@ def database_health_check(
         version=settings.app_version,
         environment=settings.environment,
         database="connected",
+    )
+
+
+@router.get(
+    "/health/sentry-test",
+    include_in_schema=False,
+)
+def trigger_test_error() -> None:
+    """Raise a deliberate error to verify Sentry/monitoring wiring."""
+
+    raise RuntimeError(
+        "Deliberate test error for Sentry/monitoring verification."
     )

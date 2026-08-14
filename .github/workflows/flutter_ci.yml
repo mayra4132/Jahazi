@@ -1,0 +1,39 @@
+name: flutter-ci
+
+on:
+  pull_request:
+    paths:
+      - "apps/jahazi_app/**"
+      - ".github/workflows/flutter_ci.yml"
+  push:
+    branches: [main]
+    paths:
+      - "apps/jahazi_app/**"
+      - ".github/workflows/flutter_ci.yml"
+
+defaults:
+  run:
+    working-directory: apps/jahazi_app
+
+jobs:
+  format-analyze-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Format check
+        run: dart format --output=none --set-exit-if-changed .
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Test
+        run: flutter test

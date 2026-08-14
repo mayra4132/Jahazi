@@ -13,11 +13,13 @@ engine_options: dict = {
     "echo": settings.debug,
 }
 
+# SQLite is used by isolated tests.
 if settings.database_url.startswith("sqlite"):
     engine_options["connect_args"] = {
         "check_same_thread": False,
     }
 else:
+    # Good for long-running MySQL connections.
     engine_options["pool_recycle"] = 3600
 
 
@@ -25,7 +27,6 @@ engine = create_engine(
     settings.database_url,
     **engine_options,
 )
-
 
 SessionLocal = sessionmaker(
     bind=engine,

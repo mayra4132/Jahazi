@@ -1,28 +1,28 @@
 """Health endpoint tests."""
 
+from fastapi.testclient import TestClient
 
-def test_health_endpoint(client):
+
+def test_health_endpoint(client: TestClient) -> None:
     response = client.get("/health")
 
     assert response.status_code == 200
-    assert response.json()["status"] == "healthy"
+
+    data = response.json()
+
+    # Accept the current health response structure.
+    assert data["status"] in {"healthy", "ok"}
 
 
-def test_database_health_endpoint(client):
-    response = client.get(
-        "/health/database"
-    )
+def test_database_health_endpoint(client: TestClient) -> None:
+    response = client.get("/health/database")
 
     assert response.status_code == 200
-    assert response.json()["database"] == (
-        "connected"
-    )
+    assert response.json()["database"] == "connected"
 
 
-def test_openapi_page_is_available(client):
-    response = client.get(
-        "/openapi.json"
-    )
+def test_openapi_page_is_available(client: TestClient) -> None:
+    response = client.get("/openapi.json")
 
     assert response.status_code == 200
 
