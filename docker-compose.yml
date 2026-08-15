@@ -2,61 +2,74 @@ name: jahazi
 
 services:
   db:
-    image: mysql:8.4
+    image: postgres:16-alpine
     restart: unless-stopped
+
     environment:
-      MYSQL_DATABASE: jahazi_attraction_db
-      MYSQL_USER: jahazi_user
-      MYSQL_PASSWORD: jahazi_password
-      MYSQL_ROOT_PASSWORD: jahazi_root_password
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+
     ports:
-      - "3307:3306"
+      - "${POSTGRES_PORT}:5432"
+
     volumes:
-      - mysql_data:/var/lib/mysql
+      - postgres_data:/var/lib/postgresql/data
+
     healthcheck:
       test:
         [
-          "CMD",
-          "mysqladmin",
-          "ping",
-          "-h",
-          "localhost",
-          "-ujahazi_user",
-          "-pjahazi_password"
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"
         ]
       interval: 5s
       timeout: 5s
       retries: 20
+      start_period: 5s
 
   api:
     build:
       context: ./services/api
+      dockerfile: Dockerfile
+
     restart: unless-stopped
+
     environment:
-      APP_NAME: Jahazi API
-      APP_VERSION: 0.2.0
-      ENVIRONMENT: development
-      APP_DEBUG: "true"
-      API_PREFIX: /api/v1
+      APP_NAME: ${APP_NAME}
+      APP_VERSION: ${APP_VERSION}
+      APP_ENV: ${APP_ENV}
+      APP_DEBUG: ${APP_DEBUG}
+      API_PREFIX: ${API_PREFIX}
 
-      DATABASE_URL: mysql+mysqlconnector://jahazi_user:jahazi_password@db:3306/jahazi_attraction_db
+      # IMPORTANT:
+      # API container reaches PostgreSQL using db:5432.
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: ${POSTGRES_DB}
+      DB_USER: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
 
-      LOG_LEVEL: INFO
-      AI_PROVIDER: fake
+      LOG_LEVEL: ${LOG_LEVEL}
 
-      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://localhost:8080}
+      CORS_ORIGINS: ${CORS_ORIGINS}
 
-      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-local-development-only-change-me}
-      JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
-      JWT_ACCESS_TOKEN_MINUTES: ${JWT_ACCESS_TOKEN_MINUTES:-30}
-      JWT_REFRESH_TOKEN_DAYS: ${JWT_REFRESH_TOKEN_DAYS:-7}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY}
+      JWT_ALGORITHM: ${JWT_ALGORITHM}
+      JWT_ACCESS_TOKEN_MINUTES: ${JWT_ACCESS_TOKEN_MINUTES}
+      JWT_REFRESH_TOKEN_DAYS: ${JWT_REFRESH_TOKEN_DAYS}
 
-      SENTRY_DSN: ${SENTRY_DSN:-}
-      SENTRY_TRACES_SAMPLE_RATE: ${SENTRY_TRACES_SAMPLE_RATE:-0.1}
-      GIT_COMMIT: ${GIT_COMMIT:-local-dev}
+      AI_PROVIDER: ${AI_PROVIDER}
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
+      GEMINI_MODEL: ${GEMINI_MODEL}
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+
+      SENTRY_DSN: ${SENTRY_DSN}
+      SENTRY_TRACES_SAMPLE_RATE: ${SENTRY_TRACES_SAMPLE_RATE}
+      GIT_COMMIT: ${GIT_COMMIT}
+      MEDIA_BASE_URL: ${MEDIA_BASE_URL}
 
     ports:
-      - "${API_PORT:-8000}:8000"
+      - "${API_PORT}:8000"
 
     volumes:
       - ./services/api:/app
@@ -65,25 +78,25 @@ services:
       db:
         condition: service_healthy
 
+    command:
+      [
+        "sh",
+        "-c",
+        "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"
+      ]
+
     healthcheck:
       test:
         [
           "CMD",
           "python",
           "-c",
-          "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/database')"
         ]
       interval: 10s
       timeout: 5s
       retries: 10
-      start_period: 10s
-
-    command:
-      [
-        "sh",
-        "-c",
-        "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
-      ]
+      start_period: 20s
 
 volumes:
-  mysql_data:
+  postgres_data:

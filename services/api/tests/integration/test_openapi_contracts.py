@@ -22,3 +22,23 @@ def test_attraction_openapi_documents_shared_errors(client):
     assert "503" in list_responses
     assert "404" in detail_responses
     assert "503" in detail_responses
+
+
+def test_discovery_openapi_exposes_week4_filters(client):
+    document = client.get("/openapi.json").json()
+    operation = document["paths"]["/api/v1/attractions"]["get"]
+    parameter_names = {item["name"] for item in operation["parameters"]}
+
+    assert {
+        "search",
+        "category",
+        "area",
+        "price_band",
+        "min_latitude",
+        "max_latitude",
+        "min_longitude",
+        "max_longitude",
+        "has_coordinates",
+        "page",
+        "page_size",
+    } <= parameter_names

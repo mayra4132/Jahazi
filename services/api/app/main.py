@@ -68,9 +68,19 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
 
+    # In local development Flutter Web may run on 3001, 3002, 8080, or another
+    # free port. Permit localhost/127.0.0.1 on any port in development while
+    # retaining an explicit origin list for deployed environments.
+    local_origin_regex = (
+        r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$"
+        if settings.environment.lower() in {"development", "local", "test"}
+        else None
+    )
+
     application.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
+        allow_origin_regex=local_origin_regex,
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],

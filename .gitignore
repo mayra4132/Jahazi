@@ -2,6 +2,8 @@
 .env
 .env.*
 !.env.example
+!.env.*.example
+*.local
 *.pem
 *.key
 *.p12
@@ -27,6 +29,7 @@ build/
 # Editors and IDEs
 .idea/
 .vscode/
+.fleet/
 *.swp
 *.swo
 
@@ -46,8 +49,12 @@ chromadb/
 .packages
 .pub-cache/
 .pub/
+apps/jahazi_app/.dart_tool/
+apps/jahazi_app/devtools_options.yaml
 apps/jahazi_app/build/
+apps/jahazi_app/coverage/
 apps/jahazi_app/android/.gradle/
+apps/jahazi_app/android/local.properties
 apps/jahazi_app/android/app/debug/
 apps/jahazi_app/android/app/profile/
 apps/jahazi_app/android/app/release/
@@ -70,8 +77,13 @@ yarn-error.log*
 *.sqlite
 *.sqlite3
 *.db
+*.db-journal
+*.sqlite-journal
+*.sqlite3-journal
 *.dump
 *.backup
+services/api/jahazi_test.sqlite
+services/api/alembic/versions/*.py.disabled
 
 # Generated logs, reports, and artifacts
 *.log
@@ -80,6 +92,7 @@ reports/
 artifacts/
 output/
 tmp/
+temp/
 
 # AI and scraper caches
 .cache/

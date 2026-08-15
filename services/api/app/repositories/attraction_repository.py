@@ -1,10 +1,8 @@
-"""Database operations for attractions."""
+"""Database operations for attraction discovery."""
 
-from sqlalchemy import (
-    func,
-    or_,
-    select,
-)
+from decimal import Decimal
+
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.models import Attraction
@@ -13,11 +11,23 @@ from app.models import Attraction
 class AttractionRepository:
     """All attraction database queries."""
 
-    def __init__(
-        self,
-        db: Session,
-    ):
+    def __init__(self, db: Session):
         self.db = db
+
+    @staticmethod
+    def _normalised(value: str | None) -> str | None:
+        """Trim an optional text filter and convert blanks to None."""
+
+        if value is None:
+            return None
+        value = value.strip()
+        return value or None
+
+    @staticmethod
+    def _escaped_like(value: str) -> str:
+        """Escape SQL LIKE wildcard characters in user search text."""
+
+        return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
     def list_active(
         self,
@@ -27,90 +37,89 @@ class AttractionRepository:
         search: str | None = None,
         category: str | None = None,
         area: str | None = None,
+        price_band: str | None = None,
+        min_latitude: Decimal | None = None,
+        max_latitude: Decimal | None = None,
+        min_longitude: Decimal | None = None,
+        max_longitude: Decimal | None = None,
+        has_coordinates: bool | None = None,
     ) -> tuple[list[Attraction], int]:
-        filters = [
-            Attraction.is_active.is_(True)
-        ]
+        """Return a stable, filtered page of active attractions and total count."""
+
+        filters = [Attraction.is_active.is_(True)]
+
+        search = self._normalised(search)
+        category = self._normalised(category)
+        area = self._normalised(area)
+        price_band = self._normalised(price_band)
 
         if search:
-            search_term = (
-                f"%{search.strip()}%"
-            )
-
+            search_term = f"%{self._escaped_like(search)}%"
             filters.append(
                 or_(
-                    Attraction.name.ilike(
-                        search_term
-                    ),
-                    Attraction
-                    .short_description
-                    .ilike(search_term),
+                    Attraction.name.ilike(search_term, escape="\\"),
+                    Attraction.short_description.ilike(search_term, escape="\\"),
+                    Attraction.description.ilike(search_term, escape="\\"),
+                    Attraction.category.ilike(search_term, escape="\\"),
+                    Attraction.area.ilike(search_term, escape="\\"),
                 )
             )
 
         if category:
-            filters.append(
-                Attraction.category == category
-            )
+            filters.append(func.lower(Attraction.category) == category.casefold())
 
         if area:
-            filters.append(
-                Attraction.area == area
-            )
+            filters.append(func.lower(Attraction.area) == area.casefold())
 
-        count_statement = (
-            select(
-                func.count(
-                    Attraction.id
+        if price_band:
+            filters.append(func.lower(Attraction.price_band) == price_band.casefold())
+
+        if min_latitude is not None:
+            filters.append(Attraction.latitude >= min_latitude)
+        if max_latitude is not None:
+            filters.append(Attraction.latitude <= max_latitude)
+        if min_longitude is not None:
+            filters.append(Attraction.longitude >= min_longitude)
+        if max_longitude is not None:
+            filters.append(Attraction.longitude <= max_longitude)
+
+        if has_coordinates is True:
+            filters.extend(
+                [
+                    Attraction.latitude.is_not(None),
+                    Attraction.longitude.is_not(None),
+                ]
+            )
+        elif has_coordinates is False:
+            filters.append(
+                or_(
+                    Attraction.latitude.is_(None),
+                    Attraction.longitude.is_(None),
                 )
             )
-            .where(*filters)
-        )
 
-        total = (
-            self.db.scalar(
-                count_statement
-            )
-            or 0
-        )
+        total = self.db.scalar(select(func.count(Attraction.id)).where(*filters)) or 0
 
-        offset = (
-            page - 1
-        ) * page_size
-
-        list_statement = (
+        offset = (page - 1) * page_size
+        statement = (
             select(Attraction)
             .where(*filters)
-            .order_by(
-                Attraction.name.asc(),
-                Attraction.id.asc(),
-            )
+            .order_by(Attraction.name.asc(), Attraction.id.asc())
             .offset(offset)
             .limit(page_size)
         )
 
-        items = list(
-            self.db.scalars(
-                list_statement
-            )
-        )
+        return list(self.db.scalars(statement)), total
 
-        return items, total
+    def get_active(self, attraction_identifier: str) -> Attraction | None:
+        """Find an active attraction by UUID-style ID or stable slug."""
 
-    def get_active(
-        self,
-        attraction_id: str,
-    ) -> Attraction | None:
-        statement = (
-            select(Attraction)
-            .where(
-                Attraction.id
-                == attraction_id,
-                Attraction.is_active
-                .is_(True),
-            )
+        identifier = attraction_identifier.strip()
+        statement = select(Attraction).where(
+            Attraction.is_active.is_(True),
+            or_(
+                Attraction.id == identifier,
+                Attraction.slug == identifier,
+            ),
         )
-
-        return self.db.scalar(
-            statement
-        )
+        return self.db.scalar(statement)

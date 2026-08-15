@@ -1,135 +1,52 @@
-"""Attraction API routes."""
+"""Attraction discovery API routes."""
 
 import math
 from typing import Annotated
 
-from fastapi import (
-    APIRouter,
-    HTTPException,
-    Query,
-    status,
-)
+from fastapi import APIRouter, HTTPException, Query, status
 
-from app.api.dependencies import (
-    DatabaseSession,
-)
-from app.repositories.attraction_repository import (
-    AttractionRepository,
-)
-from app.schemas.attraction import (
-    AttractionDetail,
-    AttractionSummary,
-)
-from app.schemas.pagination import (
-    PaginatedResponse,
-)
+from app.api.dependencies import DatabaseSession
+from app.repositories.attraction_repository import AttractionRepository
+from app.schemas.attraction import AttractionDetail, AttractionListQuery, AttractionSummary
+from app.schemas.pagination import PaginatedResponse
 
 
-router = APIRouter(
-    prefix="/attractions",
-    tags=["Attractions"],
-)
+router = APIRouter(prefix="/attractions", tags=["Attractions"])
 
 
 @router.get(
     "",
     response_model=PaginatedResponse[AttractionSummary],
-    summary="List active attractions",
+    summary="Search and filter active attractions",
     description=(
-        "Returns active attractions with stable name/id ordering, "
-        "pagination metadata, optional text search, category and area filters."
+        "Discovery endpoint with text search, category, area and price-band filtering, "
+        "map viewport coordinate bounds, coordinate-presence filtering and stable pagination."
     ),
     responses={
-        422: {
-            "description": "Invalid pagination or filter input",
-            "content": {
-                "application/json": {
-                    "example": {
-                        "error": {
-                            "code": "validation_error",
-                            "message": "Request validation failed.",
-                            "details": [{"field": "page", "message": "Input should be greater than or equal to 1"}],
-                            "request_id": "request-id",
-                        }
-                    }
-                }
-            },
-        },
-        503: {
-            "description": "Database unavailable",
-            "content": {
-                "application/json": {
-                    "example": {
-                        "error": {
-                            "code": "database_unavailable",
-                            "message": "The database operation failed.",
-                            "details": None,
-                            "request_id": "request-id",
-                        }
-                    }
-                }
-            },
-        },
+        422: {"description": "Invalid pagination, filter or coordinate bounds"},
+        503: {"description": "Database unavailable"},
     },
 )
 def list_attractions(
     db: DatabaseSession,
-    page: Annotated[
-        int,
-        Query(ge=1),
-    ] = 1,
-    page_size: Annotated[
-        int,
-        Query(ge=1, le=100),
-    ] = 20,
-    search: Annotated[
-        str | None,
-        Query(max_length=100),
-    ] = None,
-    category: Annotated[
-        str | None,
-        Query(max_length=150),
-    ] = None,
-    area: Annotated[
-        str | None,
-        Query(max_length=180),
-    ] = None,
+    query: Annotated[AttractionListQuery, Query()],
 ):
-    repository = (
-        AttractionRepository(db)
-    )
+    """Return one filtered discovery page."""
 
-    items, total_items = (
-        repository.list_active(
-            page=page,
-            page_size=page_size,
-            search=search,
-            category=category,
-            area=area,
-        )
-    )
+    repository = AttractionRepository(db)
+    items, total_items = repository.list_active(**query.model_dump())
 
-    if total_items == 0:
-        total_pages = 0
-    else:
-        total_pages = math.ceil(
-            total_items / page_size
-        )
+    total_pages = math.ceil(total_items / query.page_size) if total_items else 0
 
     return {
         "data": items,
         "pagination": {
-            "page": page,
-            "page_size": page_size,
+            "page": query.page,
+            "page_size": query.page_size,
             "total_items": total_items,
             "total_pages": total_pages,
-            "has_next": (
-                page < total_pages
-            ),
-            "has_previous": (
-                page > 1
-                and total_items > 0
-            ),
+            "has_next": query.page < total_pages,
+            "has_previous": query.page > 1 and total_items > 0,
         },
     }
 
@@ -137,62 +54,22 @@ def list_attractions(
 @router.get(
     "/{attraction_id}",
     response_model=AttractionDetail,
-    summary="Get attraction detail",
+    summary="Get full attraction detail",
+    description="Returns the complete public attraction record by ID or slug.",
     responses={
-        404: {
-            "description": "Attraction not found",
-            "content": {
-                "application/json": {
-                    "example": {
-                        "error": {
-                            "code": "not_found",
-                            "message": "Attraction not found.",
-                            "details": None,
-                            "request_id": "request-id",
-                        }
-                    }
-                }
-            },
-        },
-        503: {
-            "description": "Database unavailable",
-            "content": {
-                "application/json": {
-                    "example": {
-                        "error": {
-                            "code": "database_unavailable",
-                            "message": "The database operation failed.",
-                            "details": None,
-                            "request_id": "request-id",
-                        }
-                    }
-                }
-            },
-        },
+        404: {"description": "Attraction not found"},
+        503: {"description": "Database unavailable"},
     },
 )
-def get_attraction(
-    attraction_id: str,
-    db: DatabaseSession,
-):
-    repository = (
-        AttractionRepository(db)
-    )
+def get_attraction(attraction_id: str, db: DatabaseSession):
+    """Return one active attraction by ID or slug."""
 
-    attraction = (
-        repository.get_active(
-            attraction_id
-        )
-    )
+    attraction = AttractionRepository(db).get_active(attraction_id)
 
     if attraction is None:
         raise HTTPException(
-            status_code=(
-                status.HTTP_404_NOT_FOUND
-            ),
-            detail=(
-                "Attraction not found."
-            ),
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Attraction not found.",
         )
 
     return attraction

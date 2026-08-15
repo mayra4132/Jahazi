@@ -9,7 +9,9 @@ description = "FastAPI backend for the JAHAZI smart tourism platform."
 requires-python = ">=3.12,<3.13"
 dependencies = [
   "alembic==1.18.5",
+  "email-validator==2.3.0",
   "fastapi==0.139.2",
+  "google-genai==2.11.0",
   "psycopg[binary]==3.3.4",
   "pydantic-settings==2.14.2",
   "sentry-sdk[fastapi]==2.66.1",

@@ -19,7 +19,7 @@ if settings.database_url.startswith("sqlite"):
         "check_same_thread": False,
     }
 else:
-    # Good for long-running MySQL connections.
+    # Recycle long-running network database connections.
     engine_options["pool_recycle"] = 3600
 
 

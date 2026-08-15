@@ -27,7 +27,7 @@ See `services/api/README.md` for local startup and API routes, and `docs/STRUCTU
 docker compose up --build
 ```
 
-The API is served on port `8000`, and the MySQL container is on host port `3306`.
+The API is served on port `8000`, and PostgreSQL is exposed on host port `3310` (container port `5432`).
 
 
 JAHAZI is a smart tourism platform for Zanzibar. It helps tourists discover attractions, services, and events; build grounded itineraries from verified database records; ask tourism questions through an AI assistant; save plans and favourites; and navigate locations on a map.

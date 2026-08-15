@@ -12,7 +12,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 TEST_DATABASE_PATH = PROJECT_ROOT / "jahazi_test.sqlite"
 
 # Tests use a separate SQLite database.
-# This prevents tests from modifying the real MySQL database.
+# This prevents tests from modifying the real PostgreSQL database.
 os.environ["DATABASE_URL"] = (
     f"sqlite:///{TEST_DATABASE_PATH.as_posix()}"
 )

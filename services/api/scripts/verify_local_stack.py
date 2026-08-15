@@ -1,4 +1,4 @@
-"""Non-destructive readiness check for the local MySQL-backed JAHAZI API."""
+"""Non-destructive readiness check for the local PostgreSQL-backed JAHAZI API."""
 
 from __future__ import annotations
 
@@ -11,13 +11,11 @@ from sqlalchemy import inspect, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import SQLAlchemyError
 
-
 API_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(API_DIR))
 
 from app.core.config import settings
 from app.db.session import engine
-
 
 REQUIRED_TABLES = {
     "users",
@@ -39,17 +37,22 @@ def fail(message: str) -> None:
 
 def main() -> None:
     url = make_url(settings.database_url)
-    if url.get_backend_name() != "mysql":
-        fail(f"DATABASE_URL must point to MySQL for this runbook; got {url.get_backend_name()!r}")
+    if url.get_backend_name() != "postgresql":
+        fail(
+            "DATABASE_URL must point to PostgreSQL for this runbook; "
+            f"got {url.get_backend_name()!r}"
+        )
 
-    print(f"Database: mysql://{url.host}:{url.port or 3306}/{url.database}")
+    print(f"Database: postgresql://{url.host}:{url.port or 5432}/{url.database}")
 
     try:
         with engine.connect() as connection:
             connection.execute(text("SELECT 1"))
-            context_revision = connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one_or_none()
+            context_revision = connection.execute(
+                text("SELECT version_num FROM alembic_version")
+            ).scalar_one_or_none()
     except SQLAlchemyError as exc:
-        fail(f"MySQL connection/migration check failed: {exc}")
+        fail(f"PostgreSQL connection/migration check failed: {exc}")
 
     config = Config(str(API_DIR / "alembic.ini"))
     script = ScriptDirectory.from_config(config)
@@ -79,7 +82,7 @@ def main() -> None:
     print(f"Alembic head: {context_revision}")
     print(f"Required tables: {len(REQUIRED_TABLES)}/{len(REQUIRED_TABLES)}")
     print("Attraction query indexes: OK")
-    print("PASS: local MySQL schema and migration state are ready.")
+    print("PASS: local PostgreSQL schema and migration state are ready.")
 
 
 if __name__ == "__main__":

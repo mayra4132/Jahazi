@@ -1,63 +1,57 @@
-"""Attraction request and response schemas."""
+"""Attraction discovery request and response schemas."""
 
+from datetime import datetime
 from decimal import Decimal
 
 from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    model_validator,
 )
 
 
 class AttractionListQuery(BaseModel):
-    """Supported list parameters."""
+    """Supported discovery list parameters."""
 
-    page: int = Field(
-        default=1,
-        ge=1,
-    )
+    page: int = Field(default=1, ge=1)
+    page_size: int = Field(default=20, ge=1, le=100)
+    search: str | None = Field(default=None, max_length=100)
+    category: str | None = Field(default=None, max_length=150)
+    area: str | None = Field(default=None, max_length=180)
+    price_band: str | None = Field(default=None, max_length=100)
 
-    page_size: int = Field(
-        default=20,
-        ge=1,
-        le=100,
-    )
+    min_latitude: Decimal | None = Field(default=None, ge=-90, le=90)
+    max_latitude: Decimal | None = Field(default=None, ge=-90, le=90)
+    min_longitude: Decimal | None = Field(default=None, ge=-180, le=180)
+    max_longitude: Decimal | None = Field(default=None, ge=-180, le=180)
+    has_coordinates: bool | None = None
 
-    search: str | None = Field(
-        default=None,
-        max_length=100,
-    )
+    @model_validator(mode="after")
+    def validate_coordinate_bounds(self) -> "AttractionListQuery":
+        """Reject inverted map viewport bounds."""
 
-    category: str | None = Field(
-        default=None,
-        max_length=150,
-    )
+        if (
+            self.min_latitude is not None
+            and self.max_latitude is not None
+            and self.min_latitude > self.max_latitude
+        ):
+            raise ValueError("min_latitude must be less than or equal to max_latitude")
 
-    area: str | None = Field(
-        default=None,
-        max_length=180,
-    )
+        if (
+            self.min_longitude is not None
+            and self.max_longitude is not None
+            and self.min_longitude > self.max_longitude
+        ):
+            raise ValueError("min_longitude must be less than or equal to max_longitude")
+
+        return self
 
 
 class AttractionSummary(BaseModel):
-    """Attraction card fields."""
+    """Attraction card/map fields returned by discovery."""
 
-    model_config = ConfigDict(
-        from_attributes=True,
-        json_schema_extra={
-            "example": {
-                "id": "6f72ea6e-f571-4f07-87db-9a30c00b22f1",
-                "name": "Stone Town",
-                "slug": "stone-town",
-                "category": "History",
-                "area": "Zanzibar City",
-                "short_description": "UNESCO-listed historic centre of Zanzibar City.",
-                "image_url": "https://example.org/stone-town.jpg",
-                "price_band": "free-to-mid",
-                "is_active": True,
-            }
-        },
-    )
+    model_config = ConfigDict(from_attributes=True)
 
     id: str
     name: str
@@ -67,44 +61,22 @@ class AttractionSummary(BaseModel):
     short_description: str | None = None
     image_url: str | None = None
     price_band: str | None = None
+    latitude: Decimal | None = None
+    longitude: Decimal | None = None
     is_active: bool
 
 
-class AttractionDetail(
-    AttractionSummary
-):
-    """Full attraction information."""
+class AttractionDetail(AttractionSummary):
+    """Full public attraction information."""
 
-    model_config = ConfigDict(
-        from_attributes=True,
-        json_schema_extra={
-            "example": {
-                "id": "6f72ea6e-f571-4f07-87db-9a30c00b22f1",
-                "name": "Stone Town",
-                "slug": "stone-town",
-                "category": "History",
-                "area": "Zanzibar City",
-                "short_description": "UNESCO-listed historic centre of Zanzibar City.",
-                "image_url": "https://example.org/stone-town.jpg",
-                "price_band": "free-to-mid",
-                "is_active": True,
-                "description": "Historic streets, architecture, markets and cultural sites.",
-                "latitude": -6.1622,
-                "longitude": 39.1921,
-                "opening_info": "Public areas are generally accessible throughout the day.",
-                "video_url": None,
-                "source_url": "https://example.org/stone-town",
-                "source_name": "tourism-board",
-                "source_identifier": "stone-town",
-            }
-        },
-    )
+    model_config = ConfigDict(from_attributes=True)
 
+    vendor_id: str | None = None
     description: str | None = None
-    latitude: Decimal | None = None
-    longitude: Decimal | None = None
     opening_info: str | None = None
     video_url: str | None = None
     source_url: str | None = None
     source_name: str | None = None
     source_identifier: str | None = None
+    created_at: datetime
+    updated_at: datetime

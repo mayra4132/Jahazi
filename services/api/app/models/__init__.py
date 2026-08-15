@@ -32,7 +32,7 @@ from app.db.base import Base
 
 
 def generate_uuid() -> str:
-    """Generate a UUID string suitable for MySQL CHAR(36)."""
+    """Generate a UUID string stored as a portable 36-character value."""
 
     return str(uuid.uuid4())
 
@@ -93,14 +93,14 @@ class User(Base):
         Boolean,
         nullable=False,
         default=True,
-        server_default="1",
+        server_default="true",
         index=True,
     )
     is_verified: Mapped[bool] = mapped_column(
         Boolean,
         nullable=False,
         default=False,
-        server_default="0",
+        server_default="false",
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime,
@@ -254,6 +254,21 @@ class Attraction(Base):
             "latitude",
             "longitude",
         ),
+        Index(
+            "ix_attractions_active_price_band",
+            "is_active",
+            "price_band",
+            "name",
+            "id",
+        ),
+        Index(
+            "ix_attractions_active_coordinates",
+            "is_active",
+            "latitude",
+            "longitude",
+            "name",
+            "id",
+        ),
     )
 
     id: Mapped[str] = mapped_column(
@@ -339,7 +354,7 @@ class Attraction(Base):
         Boolean,
         nullable=False,
         default=True,
-        server_default="1",
+        server_default="true",
         index=True,
     )
     created_at: Mapped[datetime] = mapped_column(
@@ -879,7 +894,7 @@ class SourceRecord(Base):
 @event.listens_for(ItineraryItem, "before_insert")
 @event.listens_for(ItineraryItem, "before_update")
 def validate_itinerary_item_reference(_mapper, _connection, target: ItineraryItem) -> None:
-    """Enforce itinerary reference rules in the ORM without a MySQL-invalid CHECK."""
+    """Enforce itinerary reference rules in the ORM without relying on a database-specific CHECK."""
 
     item_type = target.item_type
     if isinstance(item_type, str):

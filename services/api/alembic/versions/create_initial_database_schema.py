@@ -1,4 +1,4 @@
-﻿"""create initial database schema
+"""create initial database schema
 
 Revision ID: d23250b760c4
 Revises: 
@@ -47,8 +47,8 @@ def upgrade() -> None:
     sa.Column('email', sa.String(length=320), nullable=False),
     sa.Column('password_hash', sa.String(length=255), nullable=False),
     sa.Column('full_name', sa.String(length=150), nullable=True),
-    sa.Column('is_active', sa.Boolean(), server_default='1', nullable=False),
-    sa.Column('is_verified', sa.Boolean(), server_default='0', nullable=False),
+    sa.Column('is_active', sa.Boolean(), server_default=sa.text('true'), nullable=False),
+    sa.Column('is_verified', sa.Boolean(), server_default=sa.text('false'), nullable=False),
     sa.Column('created_at', sa.DateTime(), server_default=sa.func.now(), nullable=False),
     sa.Column('updated_at', sa.DateTime(), server_default=sa.func.now(), nullable=False),
     sa.PrimaryKeyConstraint('id')
@@ -92,7 +92,7 @@ def upgrade() -> None:
     sa.Column('source_url', sa.Text(), nullable=True),
     sa.Column('source_name', sa.String(length=100), nullable=True),
     sa.Column('source_identifier', sa.String(length=255), nullable=True),
-    sa.Column('is_active', sa.Boolean(), server_default='1', nullable=False),
+    sa.Column('is_active', sa.Boolean(), server_default=sa.text('true'), nullable=False),
     sa.Column('created_at', sa.DateTime(), server_default=sa.func.now(), nullable=False),
     sa.Column('updated_at', sa.DateTime(), server_default=sa.func.now(), nullable=False),
     sa.CheckConstraint('latitude IS NULL OR latitude BETWEEN -90 AND 90', name='ck_attractions_latitude'),
@@ -233,4 +233,12 @@ def downgrade() -> None:
     op.drop_table("attractions")
     op.drop_table("vendors")
     op.drop_table("users")
+
+    # PostgreSQL enum types outlive their tables unless explicitly removed.
+    bind = op.get_bind()
+    if bind.dialect.name == "postgresql":
+        op.execute("DROP TYPE IF EXISTS itinerary_item_type")
+        op.execute("DROP TYPE IF EXISTS itinerary_status")
+        op.execute("DROP TYPE IF EXISTS source_entity_type")
+
     # ### end Alembic commands ###

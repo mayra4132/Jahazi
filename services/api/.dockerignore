@@ -3,6 +3,8 @@
 .git
 .gitignore
 .env
+.env.*
+!.env.example
 __pycache__
 *.pyc
 .pytest_cache
@@ -12,4 +14,10 @@ __pycache__
 docs
 .ruff_cache
 tests
-
+htmlcov
+.coverage
+coverage
+*.sqlite
+*.sqlite3
+*.db
+*.log

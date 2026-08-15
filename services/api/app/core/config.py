@@ -2,9 +2,11 @@
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Annotated
+from urllib.parse import quote
 
-from pydantic import AliasChoices, Field, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import AliasChoices, Field, field_validator, model_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -12,7 +14,7 @@ ENV_FILE = PROJECT_ROOT / ".env"
 
 
 class Settings(BaseSettings):
-    """Validated application settings."""
+    """Application settings."""
 
     model_config = SettingsConfigDict(
         env_file=ENV_FILE,
@@ -58,14 +60,48 @@ class Settings(BaseSettings):
         ),
     )
 
-    # Keep MySQL as the project database.
     database_url: str = Field(
-        default=(
-            "mysql+mysqlconnector://root:change-me"
-            "@localhost:3306/jahazi_attraction_db"
-        ),
+        default="",
         validation_alias=AliasChoices(
             "DATABASE_URL",
+        ),
+    )
+
+    db_host: str = Field(
+        default="db",
+        validation_alias=AliasChoices(
+            "DB_HOST",
+        ),
+    )
+
+    db_port: int = Field(
+        default=5432,
+        validation_alias=AliasChoices(
+            "DB_PORT",
+        ),
+    )
+
+    db_name: str = Field(
+        default="jahazi",
+        validation_alias=AliasChoices(
+            "DB_NAME",
+            "POSTGRES_DB",
+        ),
+    )
+
+    db_user: str = Field(
+        default="jahazi",
+        validation_alias=AliasChoices(
+            "DB_USER",
+            "POSTGRES_USER",
+        ),
+    )
+
+    db_password: str = Field(
+        default="jahazi_password",
+        validation_alias=AliasChoices(
+            "DB_PASSWORD",
+            "POSTGRES_PASSWORD",
         ),
     )
 
@@ -84,7 +120,7 @@ class Settings(BaseSettings):
     )
 
     auth_secret_key: str = Field(
-        default="unsafe-development-secret",
+        default="jahazi-local-development-secret",
         validation_alias=AliasChoices(
             "JAHAZI_AUTH_SECRET_KEY",
             "AUTH_SECRET_KEY",
@@ -119,12 +155,12 @@ class Settings(BaseSettings):
         ),
     )
 
-    cors_origins: list[str] = Field(
+    cors_origins: Annotated[list[str], NoDecode] = Field(
         default=[
-            "http://localhost:5173",
-            "http://127.0.0.1:5173",
-            "http://localhost:3000",
-            "http://localhost:8080",
+            "http://localhost:3001",
+            "http://127.0.0.1:3001",
+            "http://localhost:3002",
+            "http://127.0.0.1:3002",
         ],
         validation_alias=AliasChoices(
             "CORS_ORIGINS",
@@ -132,7 +168,7 @@ class Settings(BaseSettings):
     )
 
     git_commit: str = Field(
-        default="unknown",
+        default="local-dev",
         validation_alias=AliasChoices(
             "GIT_COMMIT",
         ),
@@ -158,10 +194,13 @@ class Settings(BaseSettings):
     redoc_url: str = "/redoc"
     openapi_url: str = "/openapi.json"
 
-    @field_validator("cors_origins", mode="before")
+    @field_validator(
+        "cors_origins",
+        mode="before",
+    )
     @classmethod
     def parse_cors_origins(cls, value):
-        """Allow CORS origins as either a list or comma-separated string."""
+        """Parse comma-separated CORS origins."""
 
         if isinstance(value, str):
             return [
@@ -172,10 +211,27 @@ class Settings(BaseSettings):
 
         return value
 
+    @model_validator(mode="after")
+    def build_database_url(self):
+        """Build a PostgreSQL URL from DB_* settings when no full URL is set."""
+
+        if self.database_url.strip():
+            return self
+
+        user = quote(self.db_user, safe="")
+        password = quote(self.db_password, safe="")
+        database = quote(self.db_name, safe="")
+        self.database_url = (
+            f"postgresql+psycopg://{user}:{password}"
+            f"@{self.db_host}:{self.db_port}/{database}"
+        )
+
+        return self
+
 
 @lru_cache
 def get_settings() -> Settings:
-    """Return one cached settings object."""
+    """Return cached application settings."""
 
     return Settings()
 
