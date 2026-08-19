@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 
 abstract final class AppColors {
-  static const Color ocean = Color(0xFF006D77);
-  static const Color oceanDark = Color(0xFF004F57);
-  static const Color sand = Color(0xFFFFF4D6);
-  static const Color coral = Color(0xFFE76F51);
-  static const Color ink = Color(0xFF1F2933);
-  static const Color surface = Color(0xFFFFFBF4);
+  static const Color primary = Color(0xFF5BECD6);
+  static const Color secondary = Color(0xFF62D9C7);
+  static const Color surface = Color(0xFFFFFFFF);
+  static const Color accent = Color(0xFFFFBE24);
+  static const Color text = Color(0xFF203840);
+  static const Color error = Color(0xFFAB200D);
   static const Color white = Colors.white;
 }
-

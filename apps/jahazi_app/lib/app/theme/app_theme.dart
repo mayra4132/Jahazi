@@ -5,10 +5,11 @@ import 'package:jahazi_app/app/theme/app_typography.dart';
 abstract final class AppTheme {
   static ThemeData get light {
     final colorScheme = ColorScheme.fromSeed(
-      seedColor: AppColors.ocean,
-      primary: AppColors.ocean,
-      secondary: AppColors.coral,
+      seedColor: AppColors.primary,
+      primary: AppColors.primary,
+      secondary: AppColors.secondary,
       surface: AppColors.surface,
+      error: AppColors.error,
     );
 
     return ThemeData(
@@ -18,7 +19,7 @@ abstract final class AppTheme {
       textTheme: AppTypography.textTheme,
       appBarTheme: const AppBarTheme(
         backgroundColor: AppColors.surface,
-        foregroundColor: AppColors.ink,
+        foregroundColor: AppColors.text,
         centerTitle: false,
       ),
       cardTheme: const CardThemeData(
@@ -32,4 +33,3 @@ abstract final class AppTheme {
     );
   }
 }
-
