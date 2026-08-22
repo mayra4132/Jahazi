@@ -572,6 +572,12 @@ class Itinerary(Base):
             "end_date IS NULL OR start_date IS NULL OR end_date >= start_date",
             name="ck_itineraries_valid_dates",
         ),
+        Index(
+            "ix_itineraries_user_updated_id",
+            "user_id",
+            "updated_at",
+            "id",
+        ),
     )
 
     id: Mapped[str] = mapped_column(

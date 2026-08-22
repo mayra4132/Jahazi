@@ -20,6 +20,7 @@ from app.api.errors import (
     auth_error_handler,
     database_error_handler,
     http_error_handler,
+    itinerary_error_handler,
     validation_error_handler,
 )
 from app.api.router import api_router
@@ -27,6 +28,7 @@ from app.core.config import settings
 from app.core.logging import configure_logging
 from app.core.monitoring import configure_monitoring
 from app.services.auth_service import AuthError
+from app.services.itinerary_service import ItineraryError
 
 
 logger = logging.getLogger(__name__)
@@ -129,6 +131,11 @@ def create_app() -> FastAPI:
     application.add_exception_handler(
         AuthError,
         auth_error_handler,
+    )
+
+    application.add_exception_handler(
+        ItineraryError,
+        itinerary_error_handler,
     )
 
     application.add_exception_handler(

@@ -56,11 +56,17 @@ Duplicate protection:
 
 ## itineraries
 
-Stores complete travel plans belonging to users.
+Stores complete travel plans belonging to users. API ownership is always derived from the authenticated access token; clients cannot choose `user_id`. Read, edit and delete queries scope by both `itinerary_id` and `user_id`, returning the same not-found response for missing and non-owned records.
+
+Persistence/query index:
+
+`ix_itineraries_user_updated_id(user_id, updated_at, id)`
+
+This supports the owner-scoped saved-itinerary list ordering and deterministic tie-breaking.
 
 ## itinerary_days
 
-Stores individual days inside itineraries.
+Stores individual days inside itineraries. On a nested itinerary replacement, existing child rows are removed before replacements are inserted to avoid transient unique-key collisions.
 
 Duplicate protection:
 
@@ -68,7 +74,7 @@ Duplicate protection:
 
 ## itinerary_items
 
-Stores scheduled attraction, event, transport, meal and custom items.
+Stores scheduled attraction, event, transport, meal and custom items. API validation enforces record-reference rules before flush: attraction items use only active attraction IDs, event items use existing event IDs, and custom/meal/transport items cannot attach foreign attraction/event IDs.
 
 Duplicate protection:
 

@@ -42,3 +42,20 @@ def test_discovery_openapi_exposes_week4_filters(client):
         "page",
         "page_size",
     } <= parameter_names
+
+
+def test_openapi_contains_persisted_itinerary_crud_and_selection(client):
+    document = client.get("/openapi.json").json()
+    paths = document["paths"]
+
+    assert "/api/v1/itineraries" in paths
+    assert {"get", "post"} <= paths["/api/v1/itineraries"].keys()
+    assert "/api/v1/itineraries/{itinerary_id}" in paths
+    assert {"get", "put", "patch", "delete"} <= paths[
+        "/api/v1/itineraries/{itinerary_id}"
+    ].keys()
+    assert "/api/v1/itineraries/selection/attractions" in paths
+    assert "/api/v1/itineraries/selection/events" in paths
+
+    security_schemes = document["components"]["securitySchemes"]
+    assert any(scheme.get("scheme") == "bearer" for scheme in security_schemes.values())
