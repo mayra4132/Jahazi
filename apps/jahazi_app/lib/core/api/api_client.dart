@@ -11,7 +11,7 @@ class ApiClient {
     AuthSession? authSession,
     this.timeout = const Duration(seconds: 15),
   })  : _client = client ?? http.Client(),
-        _authSession = authSession ?? const AuthSession();
+        _authSession = authSession ?? AuthSession();
 
   final http.Client _client;
   final AuthSession _authSession;
