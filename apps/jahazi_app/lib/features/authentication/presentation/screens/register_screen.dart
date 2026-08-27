@@ -45,4 +45,3 @@ class RegisterScreen extends StatelessWidget {
     );
   }
 }
-

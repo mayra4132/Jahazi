@@ -10,8 +10,8 @@ class ApiClient {
     http.Client? client,
     AuthSession? authSession,
     this.timeout = const Duration(seconds: 15),
-  })  : _client = client ?? http.Client(),
-        _authSession = authSession ?? AuthSession();
+  }) : _client = client ?? http.Client(),
+       _authSession = authSession ?? AuthSession();
 
   final http.Client _client;
   final AuthSession _authSession;
@@ -40,10 +40,7 @@ class ApiClient {
     Map<String, String>? headers,
   }) async {
     final http.Response response = await _client
-        .get(
-          _buildUri(path),
-          headers: _buildHeaders(headers: headers),
-        )
+        .get(_buildUri(path), headers: _buildHeaders(headers: headers))
         .timeout(timeout);
 
     return _handleResponse(response);
@@ -57,10 +54,7 @@ class ApiClient {
     final http.Response response = await _client
         .post(
           _buildUri(path),
-          headers: _buildHeaders(
-            headers: headers,
-            includeContentType: true,
-          ),
+          headers: _buildHeaders(headers: headers, includeContentType: true),
           body: body == null ? null : jsonEncode(body),
         )
         .timeout(timeout);
@@ -69,17 +63,16 @@ class ApiClient {
   }
 
   Map<String, dynamic> _handleResponse(http.Response response) {
-    final Object? decodedBody =
-        response.body.isEmpty ? null : jsonDecode(response.body);
+    final Object? decodedBody = response.body.isEmpty
+        ? null
+        : jsonDecode(response.body);
 
     if (response.statusCode >= 200 && response.statusCode < 300) {
       if (decodedBody is Map<String, dynamic>) {
         return decodedBody;
       }
 
-      return <String, dynamic>{
-        'data': decodedBody,
-      };
+      return <String, dynamic>{'data': decodedBody};
     }
 
     throw ApiException(

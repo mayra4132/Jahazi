@@ -13,14 +13,11 @@ class _SplashScreenState extends State<SplashScreen> {
   void initState() {
     super.initState();
 
-    Future<void>.delayed(
-      const Duration(seconds: 2),
-      () {
-        if (mounted) {
-          context.goNamed('sign-in');
-        }
-      },
-    );
+    Future<void>.delayed(const Duration(seconds: 2), () {
+      if (mounted) {
+        context.goNamed('sign-in');
+      }
+    });
   }
 
   @override
@@ -29,10 +26,7 @@ class _SplashScreenState extends State<SplashScreen> {
       body: Center(
         child: Text(
           'JAHAZI',
-          style: TextStyle(
-            fontSize: 32,
-            fontWeight: FontWeight.bold,
-          ),
+          style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
         ),
       ),
     );

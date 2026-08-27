@@ -45,4 +45,3 @@ class SignInScreen extends StatelessWidget {
     );
   }
 }
-

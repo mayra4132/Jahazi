@@ -57,4 +57,3 @@ class DiscoveryScreen extends StatelessWidget {
     );
   }
 }
-

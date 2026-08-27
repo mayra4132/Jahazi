@@ -2,10 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:jahazi_app/app/theme/app_spacing.dart';
 
 class AppLoadingView extends StatelessWidget {
-  const AppLoadingView({
-    this.message = 'Loading...',
-    super.key,
-  });
+  const AppLoadingView({this.message = 'Loading...', super.key});
 
   final String message;
 
@@ -17,10 +14,7 @@ class AppLoadingView extends StatelessWidget {
         children: <Widget>[
           const CircularProgressIndicator(),
           const SizedBox(height: AppSpacing.md),
-          Text(
-            message,
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
+          Text(message, style: Theme.of(context).textTheme.bodyMedium),
         ],
       ),
     );

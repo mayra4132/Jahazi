@@ -44,4 +44,3 @@ class AppStateView extends StatelessWidget {
     );
   }
 }
-

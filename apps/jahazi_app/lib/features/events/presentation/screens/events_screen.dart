@@ -30,9 +30,7 @@ class EventsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Events & Festivals'),
-      ),
+      appBar: AppBar(title: const Text('Events & Festivals')),
       body: ListView.separated(
         padding: const EdgeInsets.all(16),
         itemCount: _events.length,

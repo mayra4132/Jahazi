@@ -1,11 +1,9 @@
 import 'package:jahazi_app/core/storage/secure_token_storage.dart';
 
 class AuthSession {
-  AuthSession({
-    SecureTokenStorage? tokenStorage,
-    String? accessToken,
-  })  : _tokenStorage = tokenStorage ?? SecureTokenStorage(),
-        _accessToken = accessToken;
+  AuthSession({SecureTokenStorage? tokenStorage, String? accessToken})
+    : _tokenStorage = tokenStorage ?? SecureTokenStorage(),
+      _accessToken = accessToken;
 
   final SecureTokenStorage _tokenStorage;
   String? _accessToken;
@@ -20,9 +18,7 @@ class AuthSession {
       return const <String, String>{};
     }
 
-    return <String, String>{
-      'Authorization': 'Bearer $_accessToken',
-    };
+    return <String, String>{'Authorization': 'Bearer $_accessToken'};
   }
 
   Future<void> restore() async {
