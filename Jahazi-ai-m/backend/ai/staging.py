@@ -92,6 +92,10 @@ def format_attraction_context(attraction: Mapping[str, Any]) -> str:
         lines.append(f"Opening information: {record['opening_info']}")
     if record["source_name"]:
         lines.append(f"Source: {record['source_name']}")
+    if record["source_identifier"]:
+        lines.append(f"Source identifier: {record['source_identifier']}")
+    if record["source_url"]:
+        lines.append(f"Source URL: {record['source_url']}")
     return "\n".join(lines)
 
 

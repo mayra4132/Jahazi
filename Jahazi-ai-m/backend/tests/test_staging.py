@@ -15,6 +15,7 @@ def sample_row() -> dict:
         "price_band": "low",
         "source_name": "approved staging import",
         "source_identifier": "source-20",
+        "source_url": "https://example.test/old-fort",
         "is_active": True,
     }
 
@@ -31,6 +32,8 @@ def test_context_is_deterministic_and_grounded() -> None:
     assert first == second
     assert f"Attraction ID: {sample_row()['id']}" in first
     assert "Area: Stone Town" in first
+    assert "Source identifier: source-20" in first
+    assert "Source URL: https://example.test/old-fort" in first
 
 
 def test_database_credentials_must_come_from_environment(monkeypatch) -> None:

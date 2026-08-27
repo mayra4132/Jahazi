@@ -24,7 +24,9 @@ python backend/scripts/ingest_staging_attractions.py
 The command refuses samples below 20, creates deterministic chunks, upserts
 vectors using attraction IDs, and runs a representative Zanzibar retrieval
 query. Because Chroma uses `upsert`, rerunning updates the same IDs instead of
-creating duplicates.
+creating duplicates. Vector metadata retains `source_identifier` and
+`source_url` when staging supplies them, allowing results to be reconciled with
+the official source record.
 
 ## Phase 2 missing data and risks
 

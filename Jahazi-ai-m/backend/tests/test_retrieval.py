@@ -3,10 +3,53 @@ from pathlib import Path
 import pytest
 
 from ai.retrieval import (
+    index_attractions,
     index_places,
     load_places,
     search_places,
 )
+
+
+def test_staging_index_retains_source_traceability(
+    monkeypatch,
+    tmp_path: Path,
+) -> None:
+    captured: dict = {}
+
+    class FakeCollection:
+        def upsert(self, **kwargs) -> None:
+            captured.update(kwargs)
+
+    class FakeClient:
+        def get_or_create_collection(self, **_kwargs):
+            return FakeCollection()
+
+    monkeypatch.setattr(
+        "ai.retrieval.get_chroma_client", lambda _path: FakeClient()
+    )
+    monkeypatch.setattr(
+        "ai.retrieval.embed_texts", lambda texts: [[0.0] for _ in texts]
+    )
+
+    attraction = {
+        "id": "official-id-20",
+        "name": "Old Fort",
+        "category": "Historical site",
+        "area": "Stone Town",
+        "description": "A historic fort used for cultural events.",
+        "source_name": "approved staging import",
+        "source_identifier": "source-20",
+        "source_url": "https://example.test/old-fort",
+        "is_active": True,
+    }
+
+    assert index_attractions([attraction], tmp_path) == 1
+    assert captured["ids"] == ["official-id-20"]
+    assert captured["metadatas"][0]["source_identifier"] == "source-20"
+    assert (
+        captured["metadatas"][0]["source_url"]
+        == "https://example.test/old-fort"
+    )
 
 
 @pytest.fixture

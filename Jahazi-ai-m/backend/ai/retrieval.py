@@ -31,6 +31,8 @@ class RetrievalResult:
     website: str | None
     source: str
     distance: float | None
+    source_identifier: str | None = None
+    source_url: str | None = None
 
 
 def load_places(
@@ -163,6 +165,8 @@ def index_attractions(
             "interests": "",
             "website": str(item.get("source_url") or ""),
             "source": str(item.get("source_name") or "staging database"),
+            "source_identifier": str(item.get("source_identifier") or ""),
+            "source_url": str(item.get("source_url") or ""),
         }
         for item in attractions
     ]
@@ -265,6 +269,16 @@ def search_places(
                 ),
                 source=str(metadata["source"]),
                 distance=float(distance),
+                source_identifier=(
+                    str(metadata["source_identifier"])
+                    if metadata.get("source_identifier")
+                    else None
+                ),
+                source_url=(
+                    str(metadata["source_url"])
+                    if metadata.get("source_url")
+                    else None
+                ),
             )
         )
 
