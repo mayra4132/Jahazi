@@ -25,7 +25,11 @@ Stores registered application users.
 
 ## vendors
 
-Stores businesses and organisations connected to attractions and events.
+Stores businesses and organisations connected to attractions and events. Public vendor discovery returns only records whose `application_status` is `approved`. Public vendor applications are stored as `pending` until a reviewer changes their status. Allowed values are `pending`, `approved`, and `rejected`.
+
+Query support:
+
+- `INDEX(application_status, area, name, id)` supports approved vendor discovery with stable ordering and area filtering.
 
 ## attractions
 
@@ -44,7 +48,11 @@ M1 query support:
 
 ## events
 
-Stores events connected to vendors or attractions.
+Stores events connected to vendors or attractions. Events include a non-blank `category` used by discovery filters; existing rows are migrated to `General`.
+
+Query support:
+
+- `INDEX(category, start_at, id)` supports category/date discovery with stable ordering.
 
 ## favourites
 

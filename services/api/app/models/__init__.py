@@ -130,6 +130,20 @@ class Vendor(Base):
 
     __tablename__ = "vendors"
 
+    __table_args__ = (
+        CheckConstraint(
+            "application_status IN ('pending', 'approved', 'rejected')",
+            name="ck_vendors_application_status",
+        ),
+        Index(
+            "ix_vendors_public_area_name",
+            "application_status",
+            "area",
+            "name",
+            "id",
+        ),
+    )
+
     id: Mapped[str] = mapped_column(
         String(36),
         primary_key=True,
@@ -164,6 +178,13 @@ class Vendor(Base):
     area: Mapped[str | None] = mapped_column(
         String(150),
         nullable=True,
+        index=True,
+    )
+    application_status: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        default="approved",
+        server_default="approved",
         index=True,
     )
     created_at: Mapped[datetime] = mapped_column(
@@ -408,10 +429,20 @@ class Event(Base):
             "end_at IS NULL OR end_at >= start_at",
             name="ck_events_valid_dates",
         ),
+        CheckConstraint(
+            "length(trim(category)) > 0",
+            name="ck_events_category_not_blank",
+        ),
         Index(
             "ix_events_coordinates",
             "latitude",
             "longitude",
+        ),
+        Index(
+            "ix_events_category_start",
+            "category",
+            "start_at",
+            "id",
         ),
     )
 
@@ -441,6 +472,13 @@ class Event(Base):
     name: Mapped[str] = mapped_column(
         String(250),
         nullable=False,
+        index=True,
+    )
+    category: Mapped[str] = mapped_column(
+        String(150),
+        nullable=False,
+        default="General",
+        server_default="General",
         index=True,
     )
     latitude: Mapped[Decimal | None] = mapped_column(

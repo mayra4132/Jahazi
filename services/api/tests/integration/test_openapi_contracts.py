@@ -59,3 +59,50 @@ def test_openapi_contains_persisted_itinerary_crud_and_selection(client):
 
     security_schemes = document["components"]["securitySchemes"]
     assert any(scheme.get("scheme") == "bearer" for scheme in security_schemes.values())
+
+
+def test_openapi_contains_vendor_and_event_operations(client):
+    document = client.get("/openapi.json").json()
+    paths = document["paths"]
+
+    assert "/api/v1/vendors" in paths
+    assert "/api/v1/vendors/{vendor_id}" in paths
+    assert "/api/v1/vendors/applications" in paths
+    assert "/api/v1/events" in paths
+    assert "/api/v1/events/{event_id}" in paths
+
+    assert "get" in paths["/api/v1/vendors"]
+    assert "get" in paths["/api/v1/vendors/{vendor_id}"]
+    assert "post" in paths["/api/v1/vendors/applications"]
+    assert "get" in paths["/api/v1/events"]
+    assert "get" in paths["/api/v1/events/{event_id}"]
+
+
+def test_event_openapi_exposes_date_and_category_filters(client):
+    document = client.get("/openapi.json").json()
+    operation = document["paths"]["/api/v1/events"]["get"]
+    parameter_names = {item["name"] for item in operation["parameters"]}
+
+    assert {
+        "search",
+        "category",
+        "date_from",
+        "date_to",
+        "vendor_id",
+        "attraction_id",
+        "page",
+        "page_size",
+    } <= parameter_names
+
+
+def test_vendor_openapi_exposes_filters_and_application_errors(client):
+    document = client.get("/openapi.json").json()
+
+    list_operation = document["paths"]["/api/v1/vendors"]["get"]
+    parameter_names = {item["name"] for item in list_operation["parameters"]}
+    assert {"search", "area", "page", "page_size"} <= parameter_names
+
+    application_responses = document["paths"]["/api/v1/vendors/applications"]["post"][
+        "responses"
+    ]
+    assert {"201", "409", "422", "503"} <= application_responses.keys()

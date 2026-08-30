@@ -134,6 +134,8 @@ async def http_error_handler(
         code = "unauthorized"
     elif exc.status_code == 403:
         code = "forbidden"
+    elif exc.status_code == 409:
+        code = "conflict"
 
     return error_response(
         request,

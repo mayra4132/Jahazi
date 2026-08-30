@@ -44,7 +44,16 @@ The API container automatically runs `alembic upgrade head` before starting Uvic
 - `POST /api/v1/auth/refresh`
 - `GET /api/v1/attractions`
 - `GET /api/v1/attractions/{attraction_id}`
+- `GET /api/v1/vendors`
+- `GET /api/v1/vendors/{vendor_id}`
+- `POST /api/v1/vendors/applications`
+- `GET /api/v1/events`
+- `GET /api/v1/events/{event_id}`
 - `POST /api/v1/assistant/chat`
 - `POST /api/v1/itineraries/generate`
 
 `AI_PROVIDER=fake` is recommended for local development until a real AI key is configured.
+
+## Vendor and event API evidence
+
+Implementation and verification evidence for the vendor/event discovery task is recorded in `docs/p2_vendor_event_api_evidence.md`.
