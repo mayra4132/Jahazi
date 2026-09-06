@@ -242,29 +242,42 @@ async def extract_visible_airbnb_reviews(
     page: Page,
     target: dict[str, Any],
 ) -> list[dict[str, Any]]:
+    # Airbnb's CSS class names are auto-generated and change on every deploy,
+    # so we can't rely on selectors like [data-review-id] or [class*="review"]
+    # (Airbnb no longer uses those on the listing page). Instead we anchor on
+    # the "X years on Airbnb" text next to each reviewer's name, which is
+    # stable human-readable copy, then walk forward through the DOM's text
+    # nodes to find that reviewer's comment text.
     try:
         raw_reviews = await page.evaluate(
             """
             () => {
-                const text = (el) => (el?.innerText || el?.textContent || '').trim();
-                const cards = [];
-                const selectors = [
-                    '[data-review-id]',
-                    '[data-testid*="review"]',
-                    '[class*="review"]'
-                ];
-                for (const selector of selectors) {
-                    for (const el of document.querySelectorAll(selector)) {
-                        const value = text(el);
-                        if (value && value.length > 80 && value.length < 5000) {
-                            cards.push({
-                                reviewId: el.getAttribute('data-review-id'),
-                                comments: value
-                            });
+                const nameEls = [...document.querySelectorAll('*')].filter(
+                    el => el.children.length === 0 && /years? on Airbnb/.test(el.textContent)
+                );
+                const results = [];
+                for (const nameEl of nameEls) {
+                    const name = nameEl.previousElementSibling?.textContent?.trim() || null;
+                    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+                    let found = false;
+                    let reviewText = null;
+                    while (walker.nextNode()) {
+                        const node = walker.currentNode;
+                        if (!found) {
+                            if (nameEl.contains(node)) found = true;
+                            continue;
+                        }
+                        const t = node.textContent.trim();
+                        if (t.length > 40 && t.length < 3000 && !/years? on Airbnb/.test(t)) {
+                            reviewText = t;
+                            break;
                         }
                     }
+                    if (reviewText) {
+                        results.push({ reviewer: name, comments: reviewText });
+                    }
                 }
-                return cards.slice(0, 40);
+                return results.slice(0, 40);
             }
             """
         )

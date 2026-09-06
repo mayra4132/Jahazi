@@ -61,15 +61,57 @@ def numeric_value(value: Any) -> Any:
         return None
 
 
+_TRIPADVISOR_NON_LISTING_PATH_MARKERS = (
+    "/profile/",
+    "/memberoverlay",
+    "/members/",
+    "/help/",
+    "/forum",
+)
+
+
 def tripadvisor_url(value: Any) -> str | None:
     text = text_value(value)
     if not text:
         return None
     if text.startswith("http"):
-        return text
-    if text.startswith("/"):
-        return "https://www.tripadvisor.com" + text
-    return None
+        url = text
+    elif text.startswith("/"):
+        url = "https://www.tripadvisor.com" + text
+    else:
+        return None
+
+    lowered = url.lower()
+    if any(marker in lowered for marker in _TRIPADVISOR_NON_LISTING_PATH_MARKERS):
+        return None
+    return url
+
+
+def first_recursive_valid_url(data: Any, names: set[str]) -> str | None:
+    """Like first_recursive_value, but keeps searching nested structures
+    until it finds a URL that survives tripadvisor_url's validity check,
+    instead of stopping at the first match (which may be a reviewer
+    profile link or other non-listing URL) and giving up."""
+
+    def walk(value: Any) -> str | None:
+        if isinstance(value, dict):
+            for key, sub_value in value.items():
+                if key in names:
+                    candidate = tripadvisor_url(sub_value)
+                    if candidate:
+                        return candidate
+            for sub_value in value.values():
+                found = walk(sub_value)
+                if found:
+                    return found
+        elif isinstance(value, list):
+            for item in value:
+                found = walk(item)
+                if found:
+                    return found
+        return None
+
+    return walk(data)
 
 
 def image_url(value: Any) -> str | None:
@@ -280,7 +322,7 @@ def parse_tripadvisor_hotel(raw_record: dict[str, Any]) -> dict[str, Any]:
         tripadvisor_url(raw_record.get("detailPageUrl")),
         tripadvisor_url(raw_record.get("url")),
         tripadvisor_url(raw_record.get("commerceUrl")),
-        tripadvisor_url(first_recursive_value(raw_record, {"url", "detailPageUrl"})),
+        first_recursive_valid_url(raw_record, {"url", "detailPageUrl", "webLinkUrl"}),
     )
 
     return {
@@ -352,7 +394,7 @@ def parse_tripadvisor_restaurant(raw_record: dict[str, Any]) -> dict[str, Any]:
     url = first_nonempty(
         tripadvisor_url(raw_record.get("detailPageUrl")),
         tripadvisor_url(raw_record.get("url")),
-        tripadvisor_url(first_recursive_value(raw_record, {"url", "detailPageUrl"})),
+        first_recursive_valid_url(raw_record, {"url", "detailPageUrl", "webLinkUrl"}),
     )
     cuisine = first_nonempty(
         parse_list_text(raw_record.get("cuisines")),
@@ -439,7 +481,7 @@ def parse_tripadvisor_attraction(raw_record: dict[str, Any]) -> dict[str, Any]:
         tripadvisor_url(raw_record.get("cardLink")),
         tripadvisor_url(raw_record.get("detailPageUrl")),
         tripadvisor_url(raw_record.get("url")),
-        tripadvisor_url(first_recursive_value(raw_record, {"url", "cardLink", "detailPageUrl"})),
+        first_recursive_valid_url(raw_record, {"url", "cardLink", "detailPageUrl", "webLinkUrl"}),
     )
     categories = first_nonempty(
         parse_list_text(raw_record.get("categories")),

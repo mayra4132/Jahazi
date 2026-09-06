@@ -13,7 +13,7 @@ OUTPUT_DIR = BASE_DIR / "output"
 CSV_DIR = OUTPUT_DIR / "csv"
 JSON_DIR = OUTPUT_DIR / "json"
 
-SEARCH_TERM = "Zanzibar City"
+SEARCH_TERM = "Mbweni, Zanzibar"
 ADULTS = 2
 ROOMS = 1
 CHILDREN = 0
