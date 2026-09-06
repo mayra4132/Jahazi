@@ -3,6 +3,7 @@
 from fastapi import APIRouter
 
 from app.api.routes import (
+    admin,
     assistant,
     attractions,
     authentication,
@@ -26,6 +27,7 @@ versioned_router.include_router(authentication.router)
 versioned_router.include_router(attractions.router)
 versioned_router.include_router(vendors.router)
 versioned_router.include_router(events.router)
+versioned_router.include_router(admin.router)
 versioned_router.include_router(assistant.router)
 versioned_router.include_router(itineraries.router)
 versioned_router.include_router(chat.router)

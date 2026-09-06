@@ -102,6 +102,14 @@ class User(Base):
         default=False,
         server_default="false",
     )
+    role: Mapped[str] = mapped_column(
+    String(20),
+    nullable=False,
+    default="traveller",
+    server_default="traveller",
+    index=True,
+    )
+
     created_at: Mapped[datetime] = mapped_column(
         DateTime,
         nullable=False,
@@ -542,7 +550,64 @@ class Event(Base):
         server_default=func.now(),
         onupdate=func.now(),
     )
+    publication_status: Mapped[str] = mapped_column(
+    String(20),
+    nullable=False,
+    default="published",
+    server_default="published",
+    index=True,
+    )
 
+    moderation_status: Mapped[str] = mapped_column(
+    String(20),
+    nullable=False,
+    default="approved",
+    server_default="approved",
+    index=True,
+    )
+
+    assigned_to: Mapped[str | None] = mapped_column(
+    String(36),
+    ForeignKey("users.id", ondelete="SET NULL"),
+    nullable=True,
+    index=True,
+    )
+
+    updated_by: Mapped[str | None] = mapped_column(
+    String(36),
+    ForeignKey("users.id", ondelete="SET NULL"),
+    nullable=True,
+    index=True,
+    )
+
+    published_at: Mapped[datetime | None] = mapped_column(
+    DateTime,
+    nullable=True,
+    )
+
+    published_by: Mapped[str | None] = mapped_column(
+    String(36),
+    ForeignKey("users.id", ondelete="SET NULL"),
+    nullable=True,
+    index=True,
+    )
+
+    moderated_at: Mapped[datetime | None] = mapped_column(
+    DateTime,
+    nullable=True,
+    )
+
+    moderated_by: Mapped[str | None] = mapped_column(
+    String(36),
+    ForeignKey("users.id", ondelete="SET NULL"),
+    nullable=True,
+    index=True,
+    )
+
+    moderation_note: Mapped[str | None] = mapped_column(
+    Text,
+    nullable=True,
+    )
     vendor: Mapped["Vendor | None"] = relationship(
         back_populates="events",
     )

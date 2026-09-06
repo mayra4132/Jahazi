@@ -47,6 +47,17 @@ class EventSummary(BaseModel):
     start_at: datetime
     end_at: datetime | None = None
 
+    # Week 7 administration fields
+    publication_status: str
+    moderation_status: str
+    assigned_to: str | None = None
+    updated_by: str | None = None
+    published_at: datetime | None = None
+    published_by: str | None = None
+    moderated_at: datetime | None = None
+    moderated_by: str | None = None
+    moderation_note: str | None = None
+
 
 class EventDetail(EventSummary):
     """Full public event information."""

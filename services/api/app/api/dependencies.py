@@ -65,3 +65,20 @@ def get_current_user(
 
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
+
+
+def require_roles(*allowed_roles: str):
+    """Require the authenticated user to have one of the allowed roles."""
+
+    def dependency(
+        user: User = Depends(get_current_user),
+    ) -> User:
+        if user.role not in allowed_roles:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Insufficient permissions.",
+            )
+
+        return user
+
+    return dependency
