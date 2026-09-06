@@ -102,6 +102,14 @@ class User(Base):
         default=False,
         server_default="false",
     )
+    role: Mapped[str] = mapped_column(
+    String(20),
+    nullable=False,
+    default="traveller",
+    server_default="traveller",
+    index=True,
+    )
+
     created_at: Mapped[datetime] = mapped_column(
         DateTime,
         nullable=False,
@@ -120,6 +128,10 @@ class User(Base):
         cascade="all, delete-orphan",
     )
     itineraries: Mapped[list["Itinerary"]] = relationship(
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
+    chat_sessions: Mapped[list["ChatSession"]] = relationship(
         back_populates="user",
         cascade="all, delete-orphan",
     )
@@ -551,7 +563,64 @@ class Event(Base):
         server_default=func.now(),
         onupdate=func.now(),
     )
+    publication_status: Mapped[str] = mapped_column(
+    String(20),
+    nullable=False,
+    default="published",
+    server_default="published",
+    index=True,
+    )
 
+    moderation_status: Mapped[str] = mapped_column(
+    String(20),
+    nullable=False,
+    default="approved",
+    server_default="approved",
+    index=True,
+    )
+
+    assigned_to: Mapped[str | None] = mapped_column(
+    String(36),
+    ForeignKey("users.id", ondelete="SET NULL"),
+    nullable=True,
+    index=True,
+    )
+
+    updated_by: Mapped[str | None] = mapped_column(
+    String(36),
+    ForeignKey("users.id", ondelete="SET NULL"),
+    nullable=True,
+    index=True,
+    )
+
+    published_at: Mapped[datetime | None] = mapped_column(
+    DateTime,
+    nullable=True,
+    )
+
+    published_by: Mapped[str | None] = mapped_column(
+    String(36),
+    ForeignKey("users.id", ondelete="SET NULL"),
+    nullable=True,
+    index=True,
+    )
+
+    moderated_at: Mapped[datetime | None] = mapped_column(
+    DateTime,
+    nullable=True,
+    )
+
+    moderated_by: Mapped[str | None] = mapped_column(
+    String(36),
+    ForeignKey("users.id", ondelete="SET NULL"),
+    nullable=True,
+    index=True,
+    )
+
+    moderation_note: Mapped[str | None] = mapped_column(
+    Text,
+    nullable=True,
+    )
     vendor: Mapped["Vendor | None"] = relationship(
         back_populates="events",
     )
@@ -880,9 +949,7 @@ class SourceRecord(Base):
         ),
         CheckConstraint(
             "length(trim(source_identifier)) > 0",
-            name=(
-                "ck_source_records_source_identifier_not_blank"
-            ),
+            name="ck_source_records_source_identifier_not_blank",
         ),
         Index(
             "ix_source_records_entity",
@@ -950,10 +1017,15 @@ class SourceRecord(Base):
 
 @event.listens_for(ItineraryItem, "before_insert")
 @event.listens_for(ItineraryItem, "before_update")
-def validate_itinerary_item_reference(_mapper, _connection, target: ItineraryItem) -> None:
+def validate_itinerary_item_reference(
+    _mapper,
+    _connection,
+    target: ItineraryItem,
+) -> None:
     """Enforce itinerary reference rules in the ORM without relying on a database-specific CHECK."""
 
     item_type = target.item_type
+
     if isinstance(item_type, str):
         item_type_value = item_type
     else:
@@ -977,3 +1049,106 @@ def validate_itinerary_item_reference(_mapper, _connection, target: ItineraryIte
         raise ValueError(
             "Transport, meal and custom itinerary items must not reference an attraction or event."
         )
+
+
+class ChatSession(Base):
+    """A persistent conversation between a user and the JAHAZI assistant."""
+
+    __tablename__ = "chat_sessions"
+
+    id: Mapped[str] = mapped_column(
+        String(36),
+        primary_key=True,
+        default=generate_uuid,
+    )
+    user_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey(
+            "users.id",
+            ondelete="CASCADE",
+        ),
+        nullable=False,
+        index=True,
+    )
+    title: Mapped[str | None] = mapped_column(
+        String(250),
+        nullable=True,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        nullable=False,
+        server_default=func.now(),
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        nullable=False,
+        server_default=func.now(),
+        onupdate=func.now(),
+    )
+
+    user: Mapped["User"] = relationship(
+        back_populates="chat_sessions",
+    )
+    messages: Mapped[list["ChatMessage"]] = relationship(
+        back_populates="session",
+        cascade="all, delete-orphan",
+        order_by="ChatMessage.created_at",
+    )
+
+
+class ChatMessage(Base):
+    """One user or assistant message within a chat session."""
+
+    __tablename__ = "chat_messages"
+
+    id: Mapped[str] = mapped_column(
+        String(36),
+        primary_key=True,
+        default=generate_uuid,
+    )
+    session_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey(
+            "chat_sessions.id",
+            ondelete="CASCADE",
+        ),
+        nullable=False,
+        index=True,
+    )
+    role: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        index=True,
+    )
+    content: Mapped[str] = mapped_column(
+        Text,
+        nullable=False,
+    )
+    provider: Mapped[str | None] = mapped_column(
+        String(100),
+        nullable=True,
+    )
+    model: Mapped[str | None] = mapped_column(
+        String(150),
+        nullable=True,
+    )
+    success: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=True,
+        server_default="true",
+    )
+    error_code: Mapped[str | None] = mapped_column(
+        String(100),
+        nullable=True,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        nullable=False,
+        server_default=func.now(),
+        index=True,
+    )
+
+    session: Mapped["ChatSession"] = relationship(
+        back_populates="messages",
+    )

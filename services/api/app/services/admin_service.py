@@ -104,7 +104,7 @@ class AdminContentService:
             source_name=values.get("source_name"),
             source_identifier=values.get("source_identifier"),
         )
-        return self.events.create(**values)
+        return self.events.create(publication_status="unpublished", **values)
 
     def get_event(self, event_id: str) -> Event:
         event = self.events.get(event_id)
@@ -165,6 +165,7 @@ class AdminContentService:
     def set_event_publication(self, *, event_id: str, published: bool) -> Event:
         event = self.get_event(event_id)
         event.is_published = published
+        event.publication_status = "published" if published else "unpublished"
         event.updated_at = self._now()
         self.events.db.flush()
         return event

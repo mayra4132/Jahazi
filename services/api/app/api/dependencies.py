@@ -69,9 +69,12 @@ CurrentUser = Annotated[User, Depends(get_current_user)]
 
 
 def get_current_admin(current_user: CurrentUser) -> User:
-    """Require the authenticated user's email to be configured as an administrator."""
+    """Require the authenticated user to be configured as an administrator."""
 
-    if current_user.email.casefold() not in settings.admin_emails:
+    if (
+        current_user.email.casefold() not in settings.admin_emails
+        and current_user.role != "admin"
+    ):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Administrator access is required.",
@@ -81,3 +84,20 @@ def get_current_admin(current_user: CurrentUser) -> User:
 
 
 CurrentAdmin = Annotated[User, Depends(get_current_admin)]
+
+
+def require_roles(*allowed_roles: str):
+    """Require the authenticated user to have one of the allowed roles."""
+
+    def dependency(
+        user: User = Depends(get_current_user),
+    ) -> User:
+        if user.role not in allowed_roles:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Insufficient permissions.",
+            )
+
+        return user
+
+    return dependency

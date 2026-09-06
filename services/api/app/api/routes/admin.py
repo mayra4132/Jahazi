@@ -1,11 +1,15 @@
 """Authorized administrative content-management routes."""
 
 import math
+from datetime import datetime, timezone
 from typing import Annotated
 
 from fastapi import APIRouter, Query, Response, status
+from pydantic import BaseModel, Field
+from sqlalchemy import func, select
 
 from app.api.dependencies import CurrentAdmin, DatabaseSession
+from app.models import Event
 from app.repositories.attraction_repository import AttractionRepository
 from app.repositories.event_repository import EventRepository
 from app.repositories.vendor_repository import VendorRepository
@@ -24,6 +28,19 @@ from app.services.admin_service import AdminContentService
 
 
 router = APIRouter(prefix="/admin", tags=["Administration"])
+
+
+class PublicationUpdate(BaseModel):
+    """Administrative event publication-state update."""
+
+    publication_status: str = Field(pattern="^(published|unpublished)$")
+
+
+class ModerationUpdate(BaseModel):
+    """Administrative event moderation-state update."""
+
+    moderation_status: str = Field(pattern="^(pending|approved|rejected)$")
+    moderation_note: str | None = None
 
 
 def _service(db: DatabaseSession) -> AdminContentService:
@@ -69,6 +86,67 @@ def list_admin_events(
             "total_pages": total_pages,
             "has_next": query.page < total_pages,
             "has_previous": query.page > 1 and total_items > 0,
+        },
+    }
+
+
+@router.get(
+    "/events/statistics",
+    summary="Get event administration statistics",
+)
+def get_event_statistics(
+    db: DatabaseSession,
+    admin: CurrentAdmin,
+):
+    """Return event publication and moderation statistics."""
+
+    del admin
+    total_events = db.scalar(select(func.count(Event.id))) or 0
+    published_events = (
+        db.scalar(
+            select(func.count(Event.id)).where(
+                Event.publication_status == "published"
+            )
+        )
+        or 0
+    )
+    unpublished_events = (
+        db.scalar(
+            select(func.count(Event.id)).where(
+                Event.publication_status == "unpublished"
+            )
+        )
+        or 0
+    )
+    pending_events = (
+        db.scalar(
+            select(func.count(Event.id)).where(Event.moderation_status == "pending")
+        )
+        or 0
+    )
+    approved_events = (
+        db.scalar(
+            select(func.count(Event.id)).where(Event.moderation_status == "approved")
+        )
+        or 0
+    )
+    rejected_events = (
+        db.scalar(
+            select(func.count(Event.id)).where(Event.moderation_status == "rejected")
+        )
+        or 0
+    )
+
+    return {
+        "total_events": total_events,
+        "publication": {
+            "published": published_events,
+            "unpublished": unpublished_events,
+        },
+        "moderation": {
+            "pending": pending_events,
+            "approved": approved_events,
+            "rejected": rejected_events,
         },
     }
 
@@ -147,6 +225,59 @@ def update_event(
 ) -> AdminEventDetail:
     del admin
     event = _service(db).update_event(event_id=event_id, data=payload)
+    db.commit()
+    db.refresh(event)
+    return _event_detail(event)
+
+
+@router.patch(
+    "/events/{event_id}/publication",
+    response_model=AdminEventDetail,
+    summary="Update an event's publication status",
+)
+def update_publication(
+    event_id: str,
+    payload: PublicationUpdate,
+    db: DatabaseSession,
+    admin: CurrentAdmin,
+) -> AdminEventDetail:
+    event = _service(db).get_event(event_id)
+    event.publication_status = payload.publication_status
+    event.is_published = payload.publication_status == "published"
+    event.updated_by = admin.id
+    event.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
+
+    if event.is_published:
+        event.published_at = event.updated_at
+        event.published_by = admin.id
+    else:
+        event.published_at = None
+        event.published_by = None
+
+    db.commit()
+    db.refresh(event)
+    return _event_detail(event)
+
+
+@router.patch(
+    "/events/{event_id}/moderation",
+    response_model=AdminEventDetail,
+    summary="Update an event's moderation status",
+)
+def update_moderation(
+    event_id: str,
+    payload: ModerationUpdate,
+    db: DatabaseSession,
+    admin: CurrentAdmin,
+) -> AdminEventDetail:
+    event = _service(db).get_event(event_id)
+    event.moderation_status = payload.moderation_status
+    event.moderation_note = payload.moderation_note
+    event.moderated_at = datetime.now(timezone.utc).replace(tzinfo=None)
+    event.moderated_by = admin.id
+    event.updated_by = admin.id
+    event.updated_at = event.moderated_at
+
     db.commit()
     db.refresh(event)
     return _event_detail(event)
