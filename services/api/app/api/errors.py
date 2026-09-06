@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.services.auth_service import AuthError
+from app.services.admin_service import AdminContentError
 from app.services.itinerary_service import ItineraryError
 
 
@@ -60,6 +61,21 @@ async def auth_error_handler(
     exc: AuthError,
 ) -> JSONResponse:
     """Handle authentication business errors."""
+
+    return error_response(
+        request,
+        status_code=exc.status_code,
+        code=exc.code,
+        message=exc.message,
+        details=exc.details,
+    )
+
+
+async def admin_content_error_handler(
+    request: Request,
+    exc: AdminContentError,
+) -> JSONResponse:
+    """Handle safe administrative content errors."""
 
     return error_response(
         request,

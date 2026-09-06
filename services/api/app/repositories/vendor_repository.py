@@ -72,10 +72,24 @@ class VendorRepository:
         )
         return self.db.scalar(statement)
 
+    def get(self, vendor_id: str) -> Vendor | None:
+        """Return one vendor by ID regardless of application status."""
+
+        return self.db.get(Vendor, vendor_id.strip())
+
     def email_exists(self, email: str) -> bool:
         """Check whether the submitted vendor email is already registered."""
 
         statement = select(Vendor.id).where(func.lower(Vendor.email) == email.casefold())
+        return self.db.scalar(statement) is not None
+
+    def email_used_by_other(self, email: str, *, vendor_id: str) -> bool:
+        """Check vendor email uniqueness when correcting a profile."""
+
+        statement = select(Vendor.id).where(
+            func.lower(Vendor.email) == email.casefold(),
+            Vendor.id != vendor_id,
+        )
         return self.db.scalar(statement) is not None
 
     def create_application(self, **values) -> Vendor:

@@ -444,6 +444,12 @@ class Event(Base):
             "start_at",
             "id",
         ),
+        Index(
+            "ix_events_published_start",
+            "is_published",
+            "start_at",
+            "id",
+        ),
     )
 
     id: Mapped[str] = mapped_column(
@@ -525,6 +531,13 @@ class Event(Base):
     end_at: Mapped[datetime | None] = mapped_column(
         DateTime,
         nullable=True,
+    )
+    is_published: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default="false",
+        index=True,
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime,

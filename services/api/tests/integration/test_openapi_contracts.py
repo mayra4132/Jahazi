@@ -106,3 +106,28 @@ def test_vendor_openapi_exposes_filters_and_application_errors(client):
         "responses"
     ]
     assert {"201", "409", "422", "503"} <= application_responses.keys()
+
+
+def test_openapi_contains_approved_admin_event_corrections_and_analytics_contracts(client):
+    document = client.get("/openapi.json").json()
+    paths = document["paths"]
+
+    assert {"get", "post"} <= paths["/api/v1/admin/events"].keys()
+    assert {"get", "put", "patch", "delete"} <= paths[
+        "/api/v1/admin/events/{event_id}"
+    ].keys()
+    assert "post" in paths["/api/v1/admin/events/{event_id}/publish"]
+    assert "post" in paths["/api/v1/admin/events/{event_id}/hide"]
+    assert "patch" in paths["/api/v1/admin/events/{event_id}/corrections"]
+    assert "patch" in paths["/api/v1/admin/attractions/{attraction_id}/corrections"]
+    assert "patch" in paths["/api/v1/admin/vendors/{vendor_id}/corrections"]
+    assert "get" in paths["/api/v1/analytics/summary"]
+
+    summary_schema = document["components"]["schemas"]["SummaryStatistics"]
+    assert set(summary_schema["required"]) == {
+        "attractions",
+        "events",
+        "vendors",
+        "users",
+        "itineraries",
+    }

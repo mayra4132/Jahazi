@@ -17,6 +17,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.errors import (
+    admin_content_error_handler,
     auth_error_handler,
     database_error_handler,
     http_error_handler,
@@ -28,6 +29,7 @@ from app.core.config import settings
 from app.core.logging import configure_logging
 from app.core.monitoring import configure_monitoring
 from app.services.auth_service import AuthError
+from app.services.admin_service import AdminContentError
 from app.services.itinerary_service import ItineraryError
 
 
@@ -131,6 +133,11 @@ def create_app() -> FastAPI:
     application.add_exception_handler(
         AuthError,
         auth_error_handler,
+    )
+
+    application.add_exception_handler(
+        AdminContentError,
+        admin_content_error_handler,
     )
 
     application.add_exception_handler(

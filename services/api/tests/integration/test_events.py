@@ -26,6 +26,7 @@ def add_event(
         image_url="https://example.com/event.jpg",
         source_name="test-events",
         source_identifier=f"{name}-{start_at.isoformat()}",
+        is_published=True,
     )
     db.add(event)
     db.flush()

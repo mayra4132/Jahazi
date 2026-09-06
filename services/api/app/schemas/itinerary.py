@@ -1,7 +1,7 @@
 """Schemas for itinerary generation and authenticated persistence."""
 
 from datetime import date as Date, datetime, time
-from typing import Any
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -18,12 +18,43 @@ class ItineraryRequest(BaseModel):
     location: str | None = None
 
 
+class ItineraryActivityPreview(BaseModel):
+    """One grounded activity in a generated recommendation preview."""
+
+    start_time: str
+    end_time: str
+    place: str | None = None
+    category: str | None = None
+    location: str | None = None
+    description: str | None = None
+    known_cost_tzs: int = Field(ge=0)
+    cost_status: str
+    recommendation_reasons: list[str] = Field(default_factory=list)
+
+
+class ItineraryDayPreview(BaseModel):
+    """One day in a generated recommendation preview."""
+
+    day: int = Field(ge=1)
+    activities: list[ItineraryActivityPreview] = Field(default_factory=list)
+
+
+class BudgetSummary(BaseModel):
+    """Stable budget contract for generated recommendations."""
+
+    total_budget_tzs: int = Field(ge=0)
+    known_estimated_cost_tzs: int = Field(ge=0)
+    remaining_budget_tzs: int
+    has_unknown_costs: bool = False
+    warning: str | None = None
+
+
 class ItineraryResponse(BaseModel):
     """AI/rule-based itinerary preview response."""
 
-    status: str
-    days: list[dict[str, Any]]
-    budget_summary: dict[str, Any]
+    status: Literal["success", "no_matches"]
+    days: list[ItineraryDayPreview]
+    budget_summary: BudgetSummary
     message: str | None = None
 
 

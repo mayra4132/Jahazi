@@ -57,6 +57,7 @@ def add_event(db, *, name: str = "Cultural Night") -> Event:
         end_at=datetime(2026, 9, 1, 21, 0),
         source_name="test-events",
         source_identifier=name.lower().replace(" ", "-"),
+        is_published=True,
     )
     db.add(event)
     db.flush()

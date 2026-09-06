@@ -61,7 +61,7 @@ def list_events(
 def get_event(event_id: str, db: DatabaseSession):
     """Return one event by ID."""
 
-    event = EventRepository(db).get(event_id)
+    event = EventRepository(db).get_public(event_id)
     if event is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

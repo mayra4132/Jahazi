@@ -123,3 +123,44 @@ class AttractionRepository:
             ),
         )
         return self.db.scalar(statement)
+
+    def get(self, attraction_identifier: str) -> Attraction | None:
+        """Find an attraction by ID or slug regardless of public state."""
+
+        identifier = attraction_identifier.strip()
+        return self.db.scalar(
+            select(Attraction).where(
+                or_(
+                    Attraction.id == identifier,
+                    Attraction.slug == identifier,
+                )
+            )
+        )
+
+    def slug_exists(self, slug: str, *, excluding_id: str | None = None) -> bool:
+        """Check slug uniqueness for a manual correction."""
+
+        filters = [Attraction.slug == slug]
+        if excluding_id is not None:
+            filters.append(Attraction.id != excluding_id)
+        return self.db.scalar(select(Attraction.id).where(*filters)) is not None
+
+    def source_exists(
+        self,
+        *,
+        source_name: str | None,
+        source_identifier: str | None,
+        excluding_id: str | None = None,
+    ) -> bool:
+        """Check the attraction source-key uniqueness constraint."""
+
+        if not source_name or not source_identifier:
+            return False
+
+        filters = [
+            Attraction.source_name == source_name,
+            Attraction.source_identifier == source_identifier,
+        ]
+        if excluding_id is not None:
+            filters.append(Attraction.id != excluding_id)
+        return self.db.scalar(select(Attraction.id).where(*filters)) is not None

@@ -243,3 +243,92 @@ Returns active attraction summaries only. This is the safe source for attraction
 `GET /api/v1/itineraries/selection/events?search=Festival&page=1&page_size=20`
 
 Returns bounded minimal event records for event selection.
+
+## Event Publication And Administration
+
+Public event discovery is limited to records where `is_published=true`:
+
+- `GET /api/v1/events`
+- `GET /api/v1/events/{event_id}`
+- `GET /api/v1/itineraries/selection/events`
+- persisted itinerary event validation
+
+Hidden events therefore cannot be discovered, selected, or newly attached to a
+saved itinerary.
+
+Administrative event operations require a valid bearer token whose user email is
+present in `ADMIN_EMAILS` or `JAHAZI_ADMIN_EMAILS`:
+
+- `GET /api/v1/admin/events`
+- `POST /api/v1/admin/events` — creates a hidden draft
+- `GET /api/v1/admin/events/{event_id}`
+- `PUT /api/v1/admin/events/{event_id}`
+- `PATCH /api/v1/admin/events/{event_id}`
+- `DELETE /api/v1/admin/events/{event_id}`
+- `POST /api/v1/admin/events/{event_id}/publish`
+- `POST /api/v1/admin/events/{event_id}/hide`
+
+Publication state is intentionally not writable through ordinary create/update
+payloads. This prevents accidental publication during a content correction.
+
+## Manual Corrections
+
+Authorized administrators may correct existing approved-schema fields only:
+
+- `PATCH /api/v1/admin/events/{event_id}/corrections`
+- `PATCH /api/v1/admin/attractions/{attraction_id}/corrections`
+- `PATCH /api/v1/admin/vendors/{vendor_id}/corrections`
+
+Correction payloads reject unknown fields. Existing uniqueness, coordinate,
+relationship, and date rules continue to be enforced.
+
+## Administrative Summary Statistics
+
+`GET /api/v1/analytics/summary` requires administrator authorization and returns a
+fixed count-only contract:
+
+```json
+{
+  "attractions": {
+    "total": 0,
+    "active": 0,
+    "hidden": 0
+  },
+  "events": {
+    "total": 0,
+    "published": 0,
+    "hidden": 0,
+    "upcoming_published": 0
+  },
+  "vendors": {
+    "total": 0,
+    "approved": 0,
+    "pending": 0,
+    "rejected": 0
+  },
+  "users": {
+    "total": 0,
+    "active": 0
+  },
+  "itineraries": {
+    "total": 0
+  }
+}
+```
+
+The endpoint returns aggregate counts only and does not expose row-level user
+activity.
+
+## Recommendation Preview Contract
+
+`POST /api/v1/itineraries/generate` keeps the existing endpoint and JSON field
+names, but its OpenAPI response is now explicitly typed instead of exposing
+arbitrary dictionaries. The response contract contains:
+
+- `status`: `success` or `no_matches`
+- `days[]` with typed activity fields
+- `budget_summary` with total, known estimated cost, remaining budget,
+  unknown-cost flag and optional warning
+- optional `message`
+
+No additional recommendation endpoint is introduced during the feature freeze.

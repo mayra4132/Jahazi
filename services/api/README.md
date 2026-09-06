@@ -49,11 +49,23 @@ The API container automatically runs `alembic upgrade head` before starting Uvic
 - `POST /api/v1/vendors/applications`
 - `GET /api/v1/events`
 - `GET /api/v1/events/{event_id}`
+- `GET /api/v1/admin/events`
+- `POST /api/v1/admin/events`
+- `GET|PUT|PATCH|DELETE /api/v1/admin/events/{event_id}`
+- `POST /api/v1/admin/events/{event_id}/publish`
+- `POST /api/v1/admin/events/{event_id}/hide`
+- `PATCH /api/v1/admin/events/{event_id}/corrections`
+- `PATCH /api/v1/admin/attractions/{attraction_id}/corrections`
+- `PATCH /api/v1/admin/vendors/{vendor_id}/corrections`
+- `GET /api/v1/analytics/summary`
 - `POST /api/v1/assistant/chat`
 - `POST /api/v1/itineraries/generate`
 
 `AI_PROVIDER=fake` is recommended for local development until a real AI key is configured.
+Administrative routes also require the authenticated account email to be listed in
+the comma-separated `ADMIN_EMAILS`/`JAHAZI_ADMIN_EMAILS` environment setting.
 
 ## Vendor and event API evidence
 
-Implementation and verification evidence for the vendor/event discovery task is recorded in `docs/p2_vendor_event_api_evidence.md`.
+Implementation and verification evidence for the vendor/event discovery task is recorded in
+`docs/vendor_event_api_evidence.md`.

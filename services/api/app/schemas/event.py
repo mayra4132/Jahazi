@@ -1,13 +1,14 @@
-"""Event discovery request and response schemas."""
+"""Event discovery and administration schemas."""
 
 from datetime import date, datetime
 from decimal import Decimal
+from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 class EventListQuery(BaseModel):
-    """Supported event discovery parameters."""
+    """Supported public event discovery parameters."""
 
     page: int = Field(default=1, ge=1)
     page_size: int = Field(default=20, ge=1, le=100)
@@ -29,8 +30,14 @@ class EventListQuery(BaseModel):
         return self
 
 
+class AdminEventListQuery(EventListQuery):
+    """Administrator event-list parameters, including visibility state."""
+
+    publication: Literal["all", "published", "hidden"] = "all"
+
+
 class EventSummary(BaseModel):
-    """Event fields suitable for discovery cards."""
+    """Event fields suitable for public discovery cards."""
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -59,3 +66,119 @@ class EventDetail(EventSummary):
     source_identifier: str | None = None
     created_at: datetime
     updated_at: datetime
+
+
+class AdminEventDetail(EventDetail):
+    """Full event information exposed to authorized administrators."""
+
+    is_published: bool
+
+
+class EventWriteBase(BaseModel):
+    """Shared writable event fields."""
+
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+
+    vendor_id: str | None = Field(default=None, min_length=1, max_length=36)
+    attraction_id: str | None = Field(default=None, min_length=1, max_length=36)
+    name: str = Field(min_length=1, max_length=250)
+    category: str = Field(default="General", min_length=1, max_length=150)
+    latitude: Decimal | None = Field(default=None, ge=-90, le=90)
+    longitude: Decimal | None = Field(default=None, ge=-180, le=180)
+    description: str | None = None
+    price_band: str | None = Field(default=None, max_length=100)
+    image_url: str | None = None
+    video_url: str | None = None
+    source_url: str | None = None
+    source_name: str | None = Field(default=None, max_length=100)
+    source_identifier: str | None = Field(default=None, max_length=255)
+    start_at: datetime
+    end_at: datetime | None = None
+
+    @field_validator(
+        "vendor_id",
+        "attraction_id",
+        "description",
+        "price_band",
+        "image_url",
+        "video_url",
+        "source_url",
+        "source_name",
+        "source_identifier",
+        mode="before",
+    )
+    @classmethod
+    def blank_optional_text_to_none(cls, value):
+        if isinstance(value, str):
+            value = value.strip()
+            return value or None
+        return value
+
+    @model_validator(mode="after")
+    def validate_dates(self) -> "EventWriteBase":
+        if self.end_at is not None and self.end_at < self.start_at:
+            raise ValueError("end_at must be on or after start_at")
+        return self
+
+
+class EventCreate(EventWriteBase):
+    """Administrator payload for creating a hidden event draft."""
+
+
+class EventReplace(EventWriteBase):
+    """Administrator payload for fully replacing an event."""
+
+
+class EventUpdate(BaseModel):
+    """Administrator payload for partially editing an event."""
+
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+
+    vendor_id: str | None = Field(default=None, min_length=1, max_length=36)
+    attraction_id: str | None = Field(default=None, min_length=1, max_length=36)
+    name: str | None = Field(default=None, min_length=1, max_length=250)
+    category: str | None = Field(default=None, min_length=1, max_length=150)
+    latitude: Decimal | None = Field(default=None, ge=-90, le=90)
+    longitude: Decimal | None = Field(default=None, ge=-180, le=180)
+    description: str | None = None
+    price_band: str | None = Field(default=None, max_length=100)
+    image_url: str | None = None
+    video_url: str | None = None
+    source_url: str | None = None
+    source_name: str | None = Field(default=None, max_length=100)
+    source_identifier: str | None = Field(default=None, max_length=255)
+    start_at: datetime | None = None
+    end_at: datetime | None = None
+
+    @field_validator(
+        "vendor_id",
+        "attraction_id",
+        "description",
+        "price_band",
+        "image_url",
+        "video_url",
+        "source_url",
+        "source_name",
+        "source_identifier",
+        mode="before",
+    )
+    @classmethod
+    def blank_optional_text_to_none(cls, value):
+        if isinstance(value, str):
+            value = value.strip()
+            return value or None
+        return value
+
+    @model_validator(mode="after")
+    def reject_null_required_fields_and_invalid_dates(self) -> "EventUpdate":
+        if not self.model_fields_set:
+            raise ValueError("At least one event field must be supplied")
+
+        for field in ("name", "category", "start_at"):
+            if field in self.model_fields_set and getattr(self, field) is None:
+                raise ValueError(f"{field} cannot be null")
+
+        if self.start_at is not None and self.end_at is not None:
+            if self.end_at < self.start_at:
+                raise ValueError("end_at must be on or after start_at")
+        return self

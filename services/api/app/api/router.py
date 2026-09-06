@@ -2,6 +2,8 @@
 from fastapi import APIRouter
 
 from app.api.routes import (
+    admin,
+    analytics,
     assistant,
     attractions,
     authentication,
@@ -18,6 +20,8 @@ api_router = APIRouter()
 
 root_router.include_router(health.router)
 versioned_router.include_router(authentication.router)
+versioned_router.include_router(admin.router)
+versioned_router.include_router(analytics.router)
 versioned_router.include_router(attractions.router)
 versioned_router.include_router(vendors.router)
 versioned_router.include_router(events.router)

@@ -155,6 +155,14 @@ class Settings(BaseSettings):
         ),
     )
 
+    admin_emails: Annotated[list[str], NoDecode] = Field(
+        default_factory=list,
+        validation_alias=AliasChoices(
+            "JAHAZI_ADMIN_EMAILS",
+            "ADMIN_EMAILS",
+        ),
+    )
+
     cors_origins: Annotated[list[str], NoDecode] = Field(
         default=[
             "http://localhost:3001",
@@ -196,11 +204,12 @@ class Settings(BaseSettings):
 
     @field_validator(
         "cors_origins",
+        "admin_emails",
         mode="before",
     )
     @classmethod
-    def parse_cors_origins(cls, value):
-        """Parse comma-separated CORS origins."""
+    def parse_comma_separated_list(cls, value):
+        """Parse comma-separated list settings."""
 
         if isinstance(value, str):
             return [
@@ -210,6 +219,13 @@ class Settings(BaseSettings):
             ]
 
         return value
+
+    @field_validator("admin_emails")
+    @classmethod
+    def normalize_admin_emails(cls, value: list[str]) -> list[str]:
+        """Normalize configured administrator identities."""
+
+        return sorted({email.strip().casefold() for email in value if email.strip()})
 
     @model_validator(mode="after")
     def build_database_url(self):

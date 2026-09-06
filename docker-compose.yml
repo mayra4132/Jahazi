@@ -41,6 +41,7 @@ services:
       APP_DEBUG: ${APP_DEBUG}
       API_PREFIX: ${API_PREFIX}
 
+
       # IMPORTANT:
       # API container reaches PostgreSQL using db:5432.
       DB_HOST: db
@@ -48,6 +49,8 @@ services:
       DB_NAME: ${POSTGRES_DB}
       DB_USER: ${POSTGRES_USER}
       DB_PASSWORD: ${POSTGRES_PASSWORD}
+
+      ADMIN_EMAILS: ${ADMIN_EMAILS}
 
       LOG_LEVEL: ${LOG_LEVEL}
 

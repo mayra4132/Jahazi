@@ -6,6 +6,7 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.security import TokenError, decode_token
 from app.db.session import get_db_session
 from app.models import User
@@ -65,3 +66,18 @@ def get_current_user(
 
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
+
+
+def get_current_admin(current_user: CurrentUser) -> User:
+    """Require the authenticated user's email to be configured as an administrator."""
+
+    if current_user.email.casefold() not in settings.admin_emails:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Administrator access is required.",
+        )
+
+    return current_user
+
+
+CurrentAdmin = Annotated[User, Depends(get_current_admin)]

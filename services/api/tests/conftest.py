@@ -21,6 +21,7 @@ os.environ["APP_DEBUG"] = "false"
 os.environ["JAHAZI_AUTH_SECRET_KEY"] = (
     "isolated-test-secret-key"
 )
+os.environ["JAHAZI_ADMIN_EMAILS"] = "admin@example.com"
 
 
 from app.db.base import Base

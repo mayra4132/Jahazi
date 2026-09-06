@@ -76,12 +76,15 @@ class ItineraryRepository:
         return set(self.db.scalars(statement))
 
     def existing_event_ids(self, event_ids: set[str]) -> set[str]:
-        """Return event IDs that currently exist."""
+        """Return only published event IDs available to travellers."""
 
         if not event_ids:
             return set()
 
-        statement = select(Event.id).where(Event.id.in_(event_ids))
+        statement = select(Event.id).where(
+            Event.id.in_(event_ids),
+            Event.is_published.is_(True),
+        )
         return set(self.db.scalars(statement))
 
     def list_selectable_events(
@@ -94,7 +97,7 @@ class ItineraryRepository:
         """Expose a bounded, read-only event selection query for itinerary editors."""
 
         search = search.strip() if search else None
-        filters = []
+        filters = [Event.is_published.is_(True)]
         if search:
             escaped = search.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
             filters.append(Event.name.ilike(f"%{escaped}%", escape="\\"))
