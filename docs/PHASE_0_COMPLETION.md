@@ -20,10 +20,10 @@ external AI service.
 
 The AI fields have been reviewed against:
 
-- `backend/data/places.json`
-- `backend/backend_lead/app/schemas/attraction.py`
-- `backend/backend_lead/docs/contracts/m0-api-contracts.md`
-- `backend/backend_lead/docs/database/database_dictionary.md`
+- `services/api/data/places.json`
+- `services/api/app/schemas/attraction.py`
+- `services/api/docs/contracts/m0-api-contracts.md`
+- `services/api/docs/database/database_dictionary.md`
 
 Evidence:
 
@@ -43,7 +43,7 @@ The document defines:
 
 Evidence:
 
-- `backend/ai/provider.py`
+- `services/api/app/ai/provider.py`
 
 The provider layer defines:
 

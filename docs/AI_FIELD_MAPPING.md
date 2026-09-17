@@ -18,7 +18,7 @@ recommendations, and preparing itineraries. It must not invent missing facts.
 
 Primary prototype dataset:
 
-`backend/data/places.json`
+`services/api/data/places.json`
 
 The current dataset contains tourism places and attractions in Zanzibar.
 
@@ -61,13 +61,13 @@ Interests: nature, wildlife, walking, photography
 
 ## Prototype-to-Official Backend Schema Mapping
 
-The current AI prototype uses `backend/data/places.json`.
+The current AI prototype uses `services/api/data/places.json`.
 
 The shared backend defines its official attraction response fields in:
 
-- `backend/backend_lead/app/schemas/attraction.py`
-- `backend/backend_lead/docs/contracts/m0-api-contracts.md`
-- `backend/backend_lead/docs/database/database_dictionary.md`
+- `services/api/app/schemas/attraction.py`
+- `services/api/docs/contracts/m0-api-contracts.md`
+- `services/api/docs/database/database_dictionary.md`
 
 The following table explains how the prototype fields relate to the official
 backend attraction schema.

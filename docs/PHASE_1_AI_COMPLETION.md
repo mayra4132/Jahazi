@@ -5,7 +5,7 @@ Tasks: `P1-W2-20`, `P1-W3-11`
 
 ## Week 2: staging records in test mode
 
-- `backend/ai/staging.py` reads active records from the official `attractions`
+- `services/api/app/ai/staging.py` reads active records from the official `attractions`
   table through `DATABASE_URL`.
 - No credential is stored in source code. `.env.example` documents the variable.
 - Records are formatted deterministically and retain the official attraction ID.
@@ -18,7 +18,7 @@ Tasks: `P1-W2-20`, `P1-W3-11`
 Run from the project root after staging access is configured:
 
 ```powershell
-python backend/scripts/ingest_staging_attractions.py
+python services/api/scripts/ingest_staging_attractions.py
 ```
 
 The command refuses samples below 20, creates deterministic chunks, upserts

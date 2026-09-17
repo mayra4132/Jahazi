@@ -68,6 +68,12 @@ class User(Base):
     """Registered application user."""
 
     __tablename__ = "users"
+    __table_args__ = (
+        CheckConstraint(
+            "role IN ('traveller', 'vendor', 'admin')",
+            name="ck_users_role",
+        ),
+    )
 
     id: Mapped[str] = mapped_column(
         String(36),
@@ -103,11 +109,11 @@ class User(Base):
         server_default="false",
     )
     role: Mapped[str] = mapped_column(
-    String(20),
-    nullable=False,
-    default="traveller",
-    server_default="traveller",
-    index=True,
+        String(20),
+        nullable=False,
+        default="traveller",
+        server_default="traveller",
+        index=True,
     )
 
     created_at: Mapped[datetime] = mapped_column(
@@ -445,6 +451,14 @@ class Event(Base):
             "length(trim(category)) > 0",
             name="ck_events_category_not_blank",
         ),
+        CheckConstraint(
+            "publication_status IN ('published', 'unpublished')",
+            name="ck_events_publication_status",
+        ),
+        CheckConstraint(
+            "moderation_status IN ('pending', 'approved', 'rejected')",
+            name="ck_events_moderation_status",
+        ),
         Index(
             "ix_events_coordinates",
             "latitude",
@@ -564,62 +578,62 @@ class Event(Base):
         onupdate=func.now(),
     )
     publication_status: Mapped[str] = mapped_column(
-    String(20),
-    nullable=False,
-    default="published",
-    server_default="published",
-    index=True,
+        String(20),
+        nullable=False,
+        default="published",
+        server_default="published",
+        index=True,
     )
 
     moderation_status: Mapped[str] = mapped_column(
-    String(20),
-    nullable=False,
-    default="approved",
-    server_default="approved",
-    index=True,
+        String(20),
+        nullable=False,
+        default="approved",
+        server_default="approved",
+        index=True,
     )
 
     assigned_to: Mapped[str | None] = mapped_column(
-    String(36),
-    ForeignKey("users.id", ondelete="SET NULL"),
-    nullable=True,
-    index=True,
+        String(36),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
     )
 
     updated_by: Mapped[str | None] = mapped_column(
-    String(36),
-    ForeignKey("users.id", ondelete="SET NULL"),
-    nullable=True,
-    index=True,
+        String(36),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
     )
 
     published_at: Mapped[datetime | None] = mapped_column(
-    DateTime,
-    nullable=True,
+        DateTime,
+        nullable=True,
     )
 
     published_by: Mapped[str | None] = mapped_column(
-    String(36),
-    ForeignKey("users.id", ondelete="SET NULL"),
-    nullable=True,
-    index=True,
+        String(36),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
     )
 
     moderated_at: Mapped[datetime | None] = mapped_column(
-    DateTime,
-    nullable=True,
+        DateTime,
+        nullable=True,
     )
 
     moderated_by: Mapped[str | None] = mapped_column(
-    String(36),
-    ForeignKey("users.id", ondelete="SET NULL"),
-    nullable=True,
-    index=True,
+        String(36),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
     )
 
     moderation_note: Mapped[str | None] = mapped_column(
-    Text,
-    nullable=True,
+        Text,
+        nullable=True,
     )
     vendor: Mapped["Vendor | None"] = relationship(
         back_populates="events",

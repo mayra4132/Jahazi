@@ -1,7 +1,7 @@
 """add event publication moderation and user roles
 
 Revision ID: 8d75d9d82a5c
-Revises: c9e0f1a2b3d4
+Revises: dae1f2b3c4d5
 Create Date: 2026-09-06 16:17:01.669220
 
 """
@@ -14,8 +14,8 @@ from alembic import op
 
 
 # Revision identifiers, used by Alembic.
-revision: str = '8d75d9d82a5c'
-down_revision: str | Sequence[str] | None = 'c9e0f1a2b3d4'
+revision: str = "8d75d9d82a5c"
+down_revision: str | Sequence[str] | None = "dae1f2b3c4d5"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
@@ -129,12 +129,71 @@ def upgrade() -> None:
             "ix_events_assigned_to",
             ["assigned_to"],
         )
+        batch_op.create_index(
+            "ix_events_updated_by",
+            ["updated_by"],
+        )
+        batch_op.create_index(
+            "ix_events_published_by",
+            ["published_by"],
+        )
+        batch_op.create_index(
+            "ix_events_moderated_by",
+            ["moderated_by"],
+        )
+        batch_op.create_foreign_key(
+            "fk_events_assigned_to_users",
+            "users",
+            ["assigned_to"],
+            ["id"],
+            ondelete="SET NULL",
+        )
+        batch_op.create_foreign_key(
+            "fk_events_updated_by_users",
+            "users",
+            ["updated_by"],
+            ["id"],
+            ondelete="SET NULL",
+        )
+        batch_op.create_foreign_key(
+            "fk_events_published_by_users",
+            "users",
+            ["published_by"],
+            ["id"],
+            ondelete="SET NULL",
+        )
+        batch_op.create_foreign_key(
+            "fk_events_moderated_by_users",
+            "users",
+            ["moderated_by"],
+            ["id"],
+            ondelete="SET NULL",
+        )
 
 
 def downgrade() -> None:
     """Remove user roles and event publication/moderation fields."""
 
     with op.batch_alter_table("events") as batch_op:
+        batch_op.drop_constraint(
+            "fk_events_moderated_by_users",
+            type_="foreignkey",
+        )
+        batch_op.drop_constraint(
+            "fk_events_published_by_users",
+            type_="foreignkey",
+        )
+        batch_op.drop_constraint(
+            "fk_events_updated_by_users",
+            type_="foreignkey",
+        )
+        batch_op.drop_constraint(
+            "fk_events_assigned_to_users",
+            type_="foreignkey",
+        )
+        batch_op.drop_index("ix_events_moderated_by")
+        batch_op.drop_index("ix_events_published_by")
+        batch_op.drop_index("ix_events_updated_by")
         batch_op.drop_index("ix_events_assigned_to")
         batch_op.drop_index("ix_events_moderation_status")
         batch_op.drop_index("ix_events_publication_status")

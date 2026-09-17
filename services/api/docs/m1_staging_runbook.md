@@ -15,7 +15,7 @@ This runbook proves the Phase 1 backend lead exit path:
 
 ## Processed Dataset Review
 
-Dataset reviewed: `backend/data/places.json`.
+Dataset reviewed: `services/api/data/places.json`.
 
 Observed patterns:
 
@@ -43,23 +43,22 @@ full-text index should wait for confirmed production search volume and engine.
 Use the staging database credentials from the deployment secret store. Do not
 commit backup files or credentials.
 
-Example MySQL backup command:
+Example PostgreSQL backup command:
 
 ```powershell
-mysqldump --single-transaction --routines --triggers --set-gtid-purged=OFF `
-  -h <staging-host> -P <port> -u <user> -p <database> `
-  > C:\tmp\jahazi_staging_backup_<yyyymmdd_hhmm>.sql
+pg_dump --format=custom --file C:\tmp\jahazi_staging_backup_<yyyymmdd_hhmm>.dump `
+  '<staging-database-url>'
 ```
 
 Verify the backup exists and is non-empty before migration:
 
 ```powershell
-Get-Item C:\tmp\jahazi_staging_backup_<yyyymmdd_hhmm>.sql
+Get-Item C:\tmp\jahazi_staging_backup_<yyyymmdd_hhmm>.dump
 ```
 
 ## Apply Migration
 
-From `backend/backend_lead`:
+From `services/api`:
 
 ```powershell
 $env:DATABASE_URL='<staging-database-url>'
@@ -70,16 +69,16 @@ python -m alembic current
 Expected current revision:
 
 ```text
-f1a2b3c4d5e6 (head)
+8d75d9d82a5c (head)
 ```
 
 ## Upsert Batch Twice And Reconcile
 
-From `backend/backend_lead`:
+From `services/api`:
 
 ```powershell
 $env:DATABASE_URL='<staging-database-url>'
-python scripts\verify_m1_load.py ..\data\places.json
+python scripts\verify_m1_load.py data\places.json
 ```
 
 Expected behavior on a clean staging dataset:
@@ -112,7 +111,7 @@ M1 fix:
 ## Embedding Storage Review
 
 Current Week 3 embedding workflow reads active database attractions through
-`backend/ai/staging.py`, builds deterministic embedding text with attraction
+`app/ai/staging.py`, builds deterministic embedding text with attraction
 IDs and source identifiers, and stores vectors through the existing Chroma
 retrieval path documented in `docs/PHASE_1_AI_COMPLETION.md`.
 
@@ -139,11 +138,11 @@ If data loading partially fails:
 - otherwise fix the invalid processed record and rerun
   `scripts\verify_m1_load.py`, because the loader is idempotent.
 
-MySQL restore example:
+PostgreSQL restore example:
 
 ```powershell
-mysql -h <staging-host> -P <port> -u <user> -p <database> `
-  < C:\tmp\jahazi_staging_backup_<yyyymmdd_hhmm>.sql
+pg_restore --clean --if-exists --dbname '<staging-database-url>' `
+  C:\tmp\jahazi_staging_backup_<yyyymmdd_hhmm>.dump
 ```
 
 ## Physical Phone Proof
