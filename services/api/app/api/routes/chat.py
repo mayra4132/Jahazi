@@ -5,6 +5,7 @@ from fastapi import APIRouter, HTTPException, status
 from app.ai.assistant_service import answer_question
 from app.api.dependencies import CurrentUser, DatabaseSession
 from app.repositories.chat_repository import ChatRepository
+from app.repositories.interaction_repository import InteractionRepository
 from app.schemas.assistant import (
     ChatMessageCreate,
     ChatMessageResponse,
@@ -12,6 +13,9 @@ from app.schemas.assistant import (
     ChatSessionDetailResponse,
     ChatSessionResponse,
 )
+from app.schemas.interactions import InteractionEventCreate
+from app.services.interaction_service import InteractionService
+
 
 router = APIRouter(prefix="/chat", tags=["Chat"])
 
@@ -84,12 +88,12 @@ def get_chat_session(
     messages = repository.list_messages(session.id)
 
     return ChatSessionDetailResponse(
-    id=session.id,
-    user_id=session.user_id,
-    title=session.title,
-    created_at=session.created_at,
-    updated_at=session.updated_at,
-    messages=[
+        id=session.id,
+        user_id=session.user_id,
+        title=session.title,
+        created_at=session.created_at,
+        updated_at=session.updated_at,
+        messages=[
             ChatMessageResponse.model_validate(message)
             for message in messages
         ],
@@ -120,8 +124,6 @@ async def create_chat_message(
             detail="Chat session not found.",
         )
 
-    # Persist the user's message first so conversation history survives
-    # even when the AI provider fails.
     repository.add_message(
         session_id=session.id,
         role="user",
@@ -143,6 +145,18 @@ async def create_chat_message(
             model=result["model"],
             success=result["success"],
             error_code=result["error_code"],
+        )
+
+        InteractionService(
+            InteractionRepository(db)
+        ).record(
+            InteractionEventCreate(
+                event_type="chat",
+                entity_type="chat_session",
+                entity_id=session.id,
+                metadata={"success": result["success"]},
+            ),
+            user_id=current_user.id,
         )
 
         db.commit()

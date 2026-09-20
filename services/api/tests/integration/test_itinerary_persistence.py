@@ -3,7 +3,7 @@
 from datetime import datetime, timedelta
 
 from app.core.security import create_token
-from app.models import Attraction, Event, Itinerary, User
+from app.models import Attraction, Event, InteractionEvent, Itinerary, User
 
 
 def add_user(db, *, email: str) -> tuple[User, dict[str, str]]:
@@ -139,6 +139,33 @@ def test_create_and_reopen_itinerary_with_nested_records(client, db):
     assert reopened.status_code == 200
     assert reopened.json()["id"] == itinerary_id
     assert reopened.json()["days"][0]["items"][1]["item_type"] == "meal"
+
+
+def test_create_itinerary_records_plan_interaction(client, db):
+    user, headers = add_user(db, email="plan-tracking@example.com")
+    attraction = add_attraction(db, slug="plan-tracking-attraction")
+    db.commit()
+
+    response = client.post(
+        "/api/v1/itineraries",
+        json=itinerary_payload(attraction.id),
+        headers=headers,
+    )
+
+    assert response.status_code == 201
+
+    itinerary_id = response.json()["id"]
+
+    interaction = (
+        db.query(InteractionEvent)
+        .filter(InteractionEvent.event_type == "plan")
+        .first()
+    )
+
+    assert interaction is not None
+    assert interaction.user_id == user.id
+    assert interaction.entity_type == "itinerary"
+    assert interaction.entity_id == itinerary_id
 
 
 def test_list_itineraries_is_paginated_and_owner_scoped(client, db):
@@ -435,3 +462,4 @@ def test_expired_access_token_is_rejected(client, db):
 def test_itinerary_persistence_index_exists_in_model_metadata():
     index_names = {index.name for index in Itinerary.__table__.indexes}
     assert "ix_itineraries_user_updated_id" in index_names
+    

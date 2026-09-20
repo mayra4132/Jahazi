@@ -80,3 +80,24 @@ class AttractionDetail(AttractionSummary):
     source_identifier: str | None = None
     created_at: datetime
     updated_at: datetime
+
+class AttractionRecommendationRequest(BaseModel):
+    """Inputs used to generate attraction recommendations."""
+
+    interests: list[str] = Field(default_factory=list, max_length=20)
+    budget_level: str | None = Field(default=None, max_length=50)
+    location: str | None = Field(default=None, max_length=180)
+    limit: int = Field(default=5, ge=1, le=20)
+
+
+class AttractionRecommendation(BaseModel):
+    """A recommended attraction with its matching explanation."""
+
+    id: int
+    name: str
+    category: str | None = None
+    location: str | None = None
+    description: str | None = None
+    budget_level: str | None = None
+    recommendation_score: int = Field(ge=0)
+    recommendation_reasons: list[str] = Field(default_factory=list)

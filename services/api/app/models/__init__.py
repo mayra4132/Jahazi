@@ -1166,3 +1166,46 @@ class ChatMessage(Base):
     session: Mapped["ChatSession"] = relationship(
         back_populates="messages",
     )
+
+class InteractionEvent(Base):
+    """A lightweight record of a user interaction with JAHAZI."""
+
+    __tablename__ = "interaction_events"
+
+    id: Mapped[str] = mapped_column(
+        String(36),
+        primary_key=True,
+        default=generate_uuid,
+    )
+    user_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey(
+            "users.id",
+            ondelete="SET NULL",
+        ),
+        nullable=True,
+        index=True,
+    )
+    event_type: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        index=True,
+    )
+    entity_type: Mapped[str | None] = mapped_column(
+        String(30),
+        nullable=True,
+    )
+    entity_id: Mapped[str | None] = mapped_column(
+        String(36),
+        nullable=True,
+    )
+    metadata_json: Mapped[dict[str, Any] | None] = mapped_column(
+        JSON,
+        nullable=True,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        nullable=False,
+        server_default=func.now(),
+        index=True,
+    )

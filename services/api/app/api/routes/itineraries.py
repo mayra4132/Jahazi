@@ -1,3 +1,4 @@
+
 """Itinerary generation and authenticated persistence routes."""
 
 import math
@@ -8,8 +9,10 @@ from fastapi import APIRouter, Query, Response, status
 from app.ai.itinerary_generator import create_itinerary
 from app.api.dependencies import CurrentUser, DatabaseSession
 from app.repositories.attraction_repository import AttractionRepository
+from app.repositories.interaction_repository import InteractionRepository
 from app.repositories.itinerary_repository import ItineraryRepository
 from app.schemas.attraction import AttractionSummary
+from app.schemas.interactions import InteractionEventCreate
 from app.schemas.itinerary import (
     ItineraryCreate,
     ItineraryDetail,
@@ -20,6 +23,7 @@ from app.schemas.itinerary import (
     SelectableEvent,
 )
 from app.schemas.pagination import PaginatedResponse
+from app.services.interaction_service import InteractionService
 from app.services.itinerary_service import ItineraryService
 
 
@@ -132,9 +136,24 @@ def create_saved_itinerary(
 
     service = ItineraryService(ItineraryRepository(db))
     itinerary = service.create_for_user(user_id=current_user.id, data=request)
+
+    InteractionService(
+        InteractionRepository(db)
+    ).record(
+        InteractionEventCreate(
+            event_type="plan",
+            entity_type="itinerary",
+            entity_id=itinerary.id,
+        ),
+        user_id=current_user.id,
+    )
+
     db.commit()
     return ItineraryDetail.model_validate(
-        service.get_for_user(itinerary_id=itinerary.id, user_id=current_user.id)
+        service.get_for_user(
+            itinerary_id=itinerary.id,
+            user_id=current_user.id,
+        )
     )
 
 
@@ -226,7 +245,10 @@ def replace_itinerary(
     )
     db.commit()
     return ItineraryDetail.model_validate(
-        service.get_for_user(itinerary_id=itinerary_id, user_id=current_user.id)
+        service.get_for_user(
+            itinerary_id=itinerary_id,
+            user_id=current_user.id,
+        )
     )
 
 
@@ -257,7 +279,10 @@ def edit_itinerary(
     )
     db.commit()
     return ItineraryDetail.model_validate(
-        service.get_for_user(itinerary_id=itinerary_id, user_id=current_user.id)
+        service.get_for_user(
+            itinerary_id=itinerary_id,
+            user_id=current_user.id,
+        )
     )
 
 
@@ -284,3 +309,4 @@ def delete_itinerary(
     )
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+

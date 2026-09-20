@@ -3,8 +3,7 @@
 from datetime import datetime, timedelta
 
 from app.core.security import create_token
-from app.models import Attraction, Event, Itinerary, User, Vendor
-
+from app.models import Attraction, Event, InteractionEvent, Itinerary, User, Vendor
 
 def admin_headers(db) -> dict[str, str]:
     admin = User(
@@ -89,4 +88,61 @@ def test_summary_statistics_rejects_non_admin(client, db):
         "/api/v1/analytics/summary",
         headers={"Authorization": f"Bearer {token}"},
     )
+    assert response.status_code == 403
+
+
+def test_interaction_statistics_returns_event_counts(client, db):
+    headers = admin_headers(db)
+
+    db.add_all(
+        [
+            InteractionEvent(event_type="search"),
+            InteractionEvent(event_type="search"),
+            InteractionEvent(event_type="view"),
+            InteractionEvent(event_type="save"),
+            InteractionEvent(event_type="plan"),
+            InteractionEvent(event_type="chat"),
+        ]
+    )
+    db.commit()
+
+    response = client.get(
+        "/api/v1/analytics/interactions",
+        headers=headers,
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "total": 6,
+        "events": {
+            "search": 2,
+            "view": 1,
+            "save": 1,
+            "plan": 1,
+            "chat": 1,
+        },
+    }
+
+
+def test_interaction_statistics_rejects_non_admin(client, db):
+    user = User(
+        email="traveller@example.com",
+        password_hash="test",
+        is_active=True,
+    )
+    db.add(user)
+    db.commit()
+
+    token = create_token(
+        user_id=user.id,
+        email=user.email,
+        token_type="access",
+        expires_delta=timedelta(minutes=30),
+    )
+
+    response = client.get(
+        "/api/v1/analytics/interactions",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
     assert response.status_code == 403

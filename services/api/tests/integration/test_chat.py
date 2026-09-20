@@ -1,10 +1,9 @@
-
 """Integration tests for authenticated chat sessions and messages."""
 
 from datetime import timedelta
 
 from app.core.security import create_token
-from app.models import User
+from app.models import InteractionEvent, User
 
 
 def add_user(db, *, email: str) -> tuple[User, dict[str, str]]:
@@ -153,4 +152,55 @@ def test_chat_message_requires_existing_owned_session(client, db):
     assert response.status_code == 404
 
 
+def test_chat_message_records_interaction(client, db, monkeypatch):
+    user, headers = add_user(
+        db,
+        email="chat-tracking@example.com",
+    )
+    db.commit()
 
+    created = client.post(
+        "/api/v1/chat/sessions",
+        json={"title": "Tracking"},
+        headers=headers,
+    )
+
+    assert created.status_code == 201
+    session_id = created.json()["id"]
+
+    async def fake_answer_question(db, question, limit):
+        return {
+            "answer": "Mock response",
+            "provider": "test",
+            "model": "test-model",
+            "success": True,
+            "error_code": None,
+        }
+
+    monkeypatch.setattr(
+        "app.api.routes.chat.answer_question",
+        fake_answer_question,
+    )
+
+    response = client.post(
+        f"/api/v1/chat/sessions/{session_id}/messages",
+        json={
+            "content": "Where should I visit?",
+            "limit": 5,
+        },
+        headers=headers,
+    )
+
+    assert response.status_code == 201
+
+    interaction = (
+        db.query(InteractionEvent)
+        .filter(InteractionEvent.event_type == "chat")
+        .first()
+    )
+
+    assert interaction is not None
+    assert interaction.user_id == user.id
+    assert interaction.entity_type == "chat_session"
+    assert interaction.entity_id == session_id
+    assert interaction.metadata_json == {"success": True}

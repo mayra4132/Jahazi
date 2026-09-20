@@ -101,3 +101,39 @@ def require_roles(*allowed_roles: str):
         return user
 
     return dependency
+
+
+
+def get_optional_current_user(
+    db: DatabaseSession,
+    credentials: Annotated[
+        HTTPAuthorizationCredentials | None,
+        Depends(_bearer_scheme),
+    ],
+) -> User | None:
+    """Resolve an active user when a valid access token is provided."""
+
+    if credentials is None:
+        return None
+
+    try:
+        payload = decode_token(credentials.credentials, expected_type="access")
+    except TokenError:
+        return None
+
+    user_id = payload.get("user_id")
+    if not isinstance(user_id, str) or not user_id:
+        return None
+
+    user = UserRepository(db).get_by_id(user_id)
+
+    if user is None or not user.is_active:
+        return None
+
+    return user
+
+
+OptionalCurrentUser = Annotated[
+    User | None,
+    Depends(get_optional_current_user),
+]
