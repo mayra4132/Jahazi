@@ -119,3 +119,31 @@ async def test_gemini_provider_converts_timeout_to_provider_error() -> None:
     assert response.error_code == "PROVIDER_ERROR"
     assert response.content == ""
     assert response.provider == "gemini"
+
+@pytest.mark.asyncio
+async def test_gemini_provider_converts_invalid_output_to_provider_error() -> None:
+    from app.ai.provider import GeminiAIProvider
+
+    provider = object.__new__(GeminiAIProvider)
+    provider._model = "gemini-test"
+
+    class InvalidResponse:
+        pass
+
+    class FakeModels:
+        def generate_content(self, **kwargs):
+            return InvalidResponse()
+
+    class FakeClient:
+        models = FakeModels()
+
+    provider._client = FakeClient()
+
+    response = await provider.generate(
+        AIRequest(prompt="Tell me about Stone Town")
+    )
+
+    assert response.success is False
+    assert response.error_code == "PROVIDER_ERROR"
+    assert response.content == ""
+    assert response.provider == "gemini"

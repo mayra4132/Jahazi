@@ -51,6 +51,19 @@ def test_attraction_recommendations(client):
         assert item["recommendation_reasons"]
 
 
+def test_attraction_recommendations_returns_empty_when_nothing_matches(client):
+    response = client.post(
+        "/api/v1/attractions/recommendations",
+        json={
+            "interests": ["nonexistent-interest"],
+            "limit": 3,
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json() == []
+
+
 def test_attraction_search_records_interaction(client, db):
     response = client.get(
         "/api/v1/attractions",
@@ -131,3 +144,34 @@ def test_save_attraction_records_interaction(client, db):
     assert interaction is not None
     assert interaction.entity_type == "attraction"
     assert interaction.entity_id == attraction.id
+
+
+def test_duplicate_attraction_save_returns_conflict(client, db):
+    headers = auth_headers(db)
+
+    attraction = Attraction(
+        name="Duplicate Save Beach",
+        slug="duplicate-save-beach",
+        category="beach",
+        area="Nungwi",
+        is_active=True,
+    )
+    db.add(attraction)
+    db.commit()
+    db.refresh(attraction)
+
+    first_response = client.post(
+        f"/api/v1/favourites/{attraction.id}",
+        headers=headers,
+    )
+
+    assert first_response.status_code == 201
+
+    second_response = client.post(
+        f"/api/v1/favourites/{attraction.id}",
+        headers=headers,
+    )
+
+    assert second_response.status_code == 409
+    assert second_response.json()["error"]["code"] == "conflict"
+    assert second_response.json()["error"]["message"] == "Attraction is already saved."
