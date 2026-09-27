@@ -1,10 +1,10 @@
 """Attraction discovery, recommendation, and save API tests."""
-
 from datetime import timedelta
 
-from app.core.security import create_token
-from app.models import Attraction, InteractionEvent, User
+from sqlalchemy import select
 
+from app.core.security import create_token
+from app.models import Attraction, Favourite, InteractionEvent, User
 
 def auth_headers(db) -> dict[str, str]:
     user = User(
@@ -175,3 +175,39 @@ def test_duplicate_attraction_save_returns_conflict(client, db):
     assert second_response.status_code == 409
     assert second_response.json()["error"]["code"] == "conflict"
     assert second_response.json()["error"]["message"] == "Attraction is already saved."
+
+def test_unsave_attraction_removes_saved_attraction(client, db):
+    headers = auth_headers(db)
+
+    attraction = Attraction(
+        name="Unsave Beach",
+        slug="unsave-beach",
+        category="beach",
+        area="Nungwi",
+        is_active=True,
+    )
+    db.add(attraction)
+    db.commit()
+    db.refresh(attraction)
+
+    save_response = client.post(
+        f"/api/v1/favourites/{attraction.id}",
+        headers=headers,
+    )
+
+    assert save_response.status_code == 201
+
+    delete_response = client.delete(
+        f"/api/v1/favourites/{attraction.id}",
+        headers=headers,
+    )
+
+    assert delete_response.status_code == 204
+
+    favourite = db.execute(
+        select(Favourite).where(
+            Favourite.attraction_id == attraction.id,
+        )
+    ).scalar_one_or_none()
+
+    assert favourite is None
