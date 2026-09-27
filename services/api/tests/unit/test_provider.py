@@ -95,3 +95,27 @@ def test_provider_factory_rejects_unknown_provider() -> None:
         get_ai_provider(
             "unknown-provider"
         )
+@pytest.mark.asyncio
+async def test_gemini_provider_converts_timeout_to_provider_error() -> None:
+    from app.ai.provider import GeminiAIProvider
+
+    provider = object.__new__(GeminiAIProvider)
+    provider._model = "gemini-test"
+
+    class FakeModels:
+        def generate_content(self, **kwargs):
+            raise TimeoutError("AI provider timed out")
+
+    class FakeClient:
+        models = FakeModels()
+
+    provider._client = FakeClient()
+
+    response = await provider.generate(
+        AIRequest(prompt="Tell me about Stone Town")
+    )
+
+    assert response.success is False
+    assert response.error_code == "PROVIDER_ERROR"
+    assert response.content == ""
+    assert response.provider == "gemini"

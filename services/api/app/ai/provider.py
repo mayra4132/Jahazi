@@ -114,8 +114,6 @@ class GeminiAIProvider(AIProvider):
         ).strip()
 
     async def generate(self, request: AIRequest) -> AIResponse:
-        from google.genai import types
-
         context_text = "\n\n".join(
             "\n".join(f"{key}: {value}" for key, value in item.items())
             for item in request.context
@@ -125,6 +123,8 @@ class GeminiAIProvider(AIProvider):
             prompt = f"USER QUESTION:\n{prompt}\n\nVERIFIED CONTEXT:\n{context_text}"
 
         try:
+            from google.genai import types
+
             response = self._client.models.generate_content(
                 model=self._model,
                 contents=prompt,
