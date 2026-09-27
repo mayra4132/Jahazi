@@ -14,18 +14,61 @@ class AnalyticsRepository:
     def __init__(self, db: Session):
         self.db = db
 
-    def _count(self, model, *filters) -> int:
-        return self.db.scalar(select(func.count(model.id)).where(*filters)) or 0
-
     def summary(self) -> dict:
         now = datetime.now(timezone.utc).replace(tzinfo=None)
 
-        attraction_total = self._count(Attraction)
-        attraction_active = self._count(Attraction, Attraction.is_active.is_(True))
-        event_total = self._count(Event)
-        event_published = self._count(Event, Event.is_published.is_(True))
-        vendor_total = self._count(Vendor)
-        user_total = self._count(User)
+        attraction_total, attraction_active = self.db.execute(
+            select(
+                func.count(Attraction.id),
+                func.count(Attraction.id).filter(
+                    Attraction.is_active.is_(True)
+                ),
+            )
+        ).one()
+
+        event_total, event_published, event_upcoming = self.db.execute(
+            select(
+                func.count(Event.id),
+                func.count(Event.id).filter(
+                    Event.is_published.is_(True)
+                ),
+                func.count(Event.id).filter(
+                    Event.is_published.is_(True),
+                    Event.start_at >= now,
+                ),
+            )
+        ).one()
+
+        (
+            vendor_total,
+            vendor_approved,
+            vendor_pending,
+            vendor_rejected,
+        ) = self.db.execute(
+            select(
+                func.count(Vendor.id),
+                func.count(Vendor.id).filter(
+                    Vendor.application_status == "approved"
+                ),
+                func.count(Vendor.id).filter(
+                    Vendor.application_status == "pending"
+                ),
+                func.count(Vendor.id).filter(
+                    Vendor.application_status == "rejected"
+                ),
+            )
+        ).one()
+
+        user_total, user_active = self.db.execute(
+            select(
+                func.count(User.id),
+                func.count(User.id).filter(User.is_active.is_(True)),
+            )
+        ).one()
+
+        itinerary_total = self.db.scalar(
+            select(func.count(Itinerary.id))
+        ) or 0
 
         return {
             "attractions": {
@@ -37,23 +80,19 @@ class AnalyticsRepository:
                 "total": event_total,
                 "published": event_published,
                 "hidden": event_total - event_published,
-                "upcoming_published": self._count(
-                    Event,
-                    Event.is_published.is_(True),
-                    Event.start_at >= now,
-                ),
+                "upcoming_published": event_upcoming,
             },
             "vendors": {
                 "total": vendor_total,
-                "approved": self._count(Vendor, Vendor.application_status == "approved"),
-                "pending": self._count(Vendor, Vendor.application_status == "pending"),
-                "rejected": self._count(Vendor, Vendor.application_status == "rejected"),
+                "approved": vendor_approved,
+                "pending": vendor_pending,
+                "rejected": vendor_rejected,
             },
             "users": {
                 "total": user_total,
-                "active": self._count(User, User.is_active.is_(True)),
+                "active": user_active,
             },
             "itineraries": {
-                "total": self._count(Itinerary),
+                "total": itinerary_total,
             },
         }
