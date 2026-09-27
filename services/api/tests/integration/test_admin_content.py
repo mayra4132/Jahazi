@@ -223,3 +223,14 @@ def test_event_admin_validates_dates_relationships_and_duplicate_source(client, 
     )
     assert invalid_patch.status_code == 422
     assert invalid_patch.json()["error"]["code"] == "invalid_event_dates"
+
+def test_admin_event_statistics_rejects_non_admin(client, db):
+    _user, user_headers = add_user(db, email="statistics-traveller@example.com")
+
+    response = client.get(
+        "/api/v1/admin/events/statistics",
+        headers=user_headers,
+    )
+
+    assert response.status_code == 403
+    assert response.json()["error"]["code"] == "forbidden"
